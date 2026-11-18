@@ -1,4 +1,6 @@
 
+from datetime import date, datetime
+
 from database.queries import (
     get_all_income,
     get_all_expenses,
@@ -78,6 +80,68 @@ def get_financial_summary():
         'total_budget_limits': total_budget_limits,
     }
 
+def get_financial_period_summary(reference_date=None):
+    """
+    Calculate income, expenses, and balance for the
+    financial period running from the 22nd to the 21st.
+
+    The period containing reference_date is selected.
+    Both start and end dates are inclusive.
+    """
+
+    if reference_date is None:
+        reference_date = date.today()
+
+    if isinstance(reference_date, datetime):
+        reference_date = reference_date.date()
+
+    if not isinstance(reference_date, date):
+        raise TypeError("reference_date must be a date.")
+
+    if reference_date.day >= 22:
+        start_year = reference_date.year
+        start_month = reference_date.month
+    else:
+        if reference_date.month == 1:
+            start_year = reference_date.year - 1
+            start_month = 12
+        else:
+            start_year = reference_date.year
+            start_month = reference_date.month - 1
+
+    start_date = date(start_year, start_month, 22)
+
+    if start_month == 12:
+        end_date = date(start_year + 1, 1, 21)
+    else:
+        end_date = date(start_year, start_month + 1, 21)
+
+    income_records = get_all_income()
+    expense_records = get_all_expenses()
+
+    total_income = sum(
+        float(record['Amount'])
+        for record in income_records
+        if record.get('Amount') is not None
+        and record.get('Date') is not None
+        and start_date <= record['Date'] <= end_date
+    )
+
+    total_expenses = sum(
+        float(record['Amount'])
+        for record in expense_records
+        if record.get('Amount') is not None
+        and record.get('Date') is not None
+        and start_date <= record['Date'] <= end_date
+    )
+
+    return {
+        'start_date': start_date,
+        'end_date': end_date,
+        'total_income': total_income,
+        'total_expenses': total_expenses,
+        'balance': total_income - total_expenses,
+    }
 
 def get_recent_income(limit=5):
     """
@@ -98,50 +162,114 @@ def get_recent_expenses(limit=5):
 
     return expense_records[:limit]
 
-
-def get_budget_status():
+def _get_year_month(value):
     """
-    Return budget usage information for each budget.
+    Normalize a date or date string into (year, month).
+    """
 
-    Spending is matched by:
-    - Category
-    - Month
+    if isinstance(value, datetime):
+        value = value.date()
 
-    This prevents expenses from being incorrectly
-    assigned to unrelated budgets.
+    if isinstance(value, date):
+        return value.year, value.month
+
+    if isinstance(value, str):
+        for date_format in ("%Y-%m-%d", "%Y-%m"):
+            try:
+                parsed = datetime.strptime(
+                    value,
+                    date_format
+                )
+                return parsed.year, parsed.month
+            except ValueError:
+                continue
+
+    raise ValueError(
+        "Month must be a date or a valid YYYY-MM / YYYY-MM-DD string."
+    )
+
+
+def get_budget_status(selected_month=None):
+    """
+    Return budget usage information.
+
+    When selected_month is provided, only budgets
+    belonging to that calendar month are returned.
+
+    Matching is based on category, year, and month.
+
+    Budgets without a month are excluded.
+    Calling without an argument preserves the legacy
+    behavior of returning all dated budgets.
     """
 
     budgets = get_all_budgets()
     expenses = get_all_expenses()
 
+    selected_year_month = None
+
+    if selected_month is not None:
+        selected_year_month = _get_year_month(
+            selected_month
+        )
+
     results = []
 
     for budget in budgets:
 
-        budget_month = budget['Month']
+        budget_month = budget.get('Month')
+
+        # Exclude records with missing month.
+        if budget_month is None:
+            continue
+
+        budget_year_month = _get_year_month(
+            budget_month
+        )
+
+        # Apply the selected calendar month when provided.
+        if (
+            selected_year_month is not None
+            and budget_year_month != selected_year_month
+        ):
+            continue
+
         budget_category = budget['Category']
-        budget_limit = float(budget['Limit'])
+        budget_limit = float(
+            budget.get('Limit') or 0
+        )
 
         spent = 0.0
 
         for expense in expenses:
 
-            expense_date = expense['Date']
-            expense_category = expense['Category']
+            expense_date = expense.get('Date')
 
-            # Match category
-            if expense_category != budget_category:
+            if expense_date is None:
                 continue
 
-            # Match year and month
-            if (
-                expense_date.year == budget_month.year
-                and expense_date.month == budget_month.month
-            ):
-                spent += float(expense['Amount'])
+            if isinstance(expense_date, datetime):
+                expense_date = expense_date.date()
+
+            expense_year_month = (
+                expense_date.year,
+                expense_date.month
+            )
+
+            if expense.get('Category') != budget_category:
+                continue
+
+            if expense_year_month != budget_year_month:
+                continue
+
+            spent += float(
+                expense.get('Amount') or 0
+            )
 
         if budget_limit > 0:
-            percentage = (spent / budget_limit) * 100
+            percentage = (
+                spent / budget_limit
+            ) * 100
         else:
             percentage = 0.0
 
@@ -171,6 +299,22 @@ def get_budget_status():
         })
 
     return results
+
+def get_budgets_missing_month_count():
+    """
+    Count budget records that have no assigned month.
+
+    These records are excluded from monthly budget analysis
+    and should be presented as data-quality warnings.
+    """
+
+    budgets = get_all_budgets()
+
+    return sum(
+        1
+        for budget in budgets
+        if budget.get('Month') is None
+    )
 
 def get_expenses_by_category():
     expenses = get_all_expenses()

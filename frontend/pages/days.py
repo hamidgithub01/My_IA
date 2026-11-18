@@ -29,6 +29,7 @@ def days_page():
         'day_type_input': None,
         'work_status_input': None,
         'health_impact_input': None,
+        'health_impact_cards': {},
         'travel_input': None,
         'special_event_input': None,
         'stress_level_input': None,
@@ -187,17 +188,15 @@ def days_page():
             state['workday_label'].text = str(
                 workday_count
             )
-
         health_count = sum(
             1
             for day in visible_days
             if normalize(
                 day.get('Health_Impact')
-            ).lower() not in {
-                '',
-                'none',
-                'normal',
-                'no',
+            ).lower() in {
+                'low',
+                'moderate',
+                'high',
             }
         )
 
@@ -266,6 +265,23 @@ def days_page():
 
         update_filter_options()
         refresh_view()
+
+    def set_health_impact(value):
+        state['health_impact_input'].value = value
+
+        for option, card in state[
+            'health_impact_cards'
+        ].items():
+            if option == value:
+                card.classes(
+                    add='border-blue-500 bg-blue-50',
+                    remove='border-gray-200 bg-white',
+                )
+            else:
+                card.classes(
+                    add='border-gray-200 bg-white',
+                    remove='border-blue-500 bg-blue-50',
+                )
 
     def open_day_dialog(day=None):
         state['editing_day'] = day
@@ -342,6 +358,10 @@ def days_page():
             state['social_activity_input'].value = 'Low'
             state['location_input'].value = ''
 
+        set_health_impact(
+            state['health_impact_input'].value
+        )
+
         for key in (
             'date_input',
             'day_type_input',
@@ -386,6 +406,13 @@ def days_page():
         special_event = normalize(
             state['special_event_input'].value
         )
+
+        if special_event not in ('No', 'Yes'):
+            ui.notify(
+                'Please select a valid Special Event value.',
+                type='warning',
+            )
+            return
 
         stress_level = state[
             'stress_level_input'
@@ -666,22 +693,98 @@ def days_page():
                         'flex-1 min-w-[220px]'
                     )
 
+                with ui.column().classes(
+                    'w-full gap-2'
+                ):
+                    ui.label(
+                        'Health Impact'
+                    ).classes(
+                        'text-base font-bold'
+                    )
+
+                    ui.label(
+                        'How much did your health affect your day?'
+                    ).classes(
+                        'text-sm text-gray-500'
+                    )
+
                     state['health_impact_input'] = ui.select(
                         [
                             'None',
                             'Low',
-                            'Normal',
                             'Moderate',
-                            'Medium',
                             'High',
                         ],
                         value='None',
-                        label='Health Impact',
-                    ).props(
-                        'outlined'
                     ).classes(
-                        'flex-1 min-w-[220px]'
+                        'hidden'
                     )
+
+                    health_impact_options = [
+                        (
+                            'None',
+                            'check_circle',
+                            'text-green-600',
+                            'Your health did not affect your activities today.',
+                        ),
+                        (
+                            'Low',
+                            'info',
+                            'text-blue-600',
+                            'Minor symptoms or discomfort. You completed your usual activities with little or no change.',
+                        ),
+                        (
+                            'Moderate',
+                            'warning',
+                            'text-orange-600',
+                            'You had to reduce, postpone, or modify some activities because of your health.',
+                        ),
+                        (
+                            'High',
+                            'error',
+                            'text-red-600',
+                            'Your health prevented you from doing important activities or working.',
+                        ),
+                    ]
+
+                    with ui.row().classes(
+                        'w-full gap-3 flex-wrap'
+                    ):
+                        for option, icon_name, icon_color, description in health_impact_options:
+                            with ui.card().classes(
+                                'flex-1 min-w-[280px] p-4 cursor-pointer border-2 border-gray-200 bg-white rounded-xl shadow-sm hover:shadow-md transition-all'
+                            ) as card:
+                                state[
+                                    'health_impact_cards'
+                                ][option] = card
+
+                                with ui.row().classes(
+                                    'w-full items-center gap-2'
+                                ):
+                                    ui.icon(
+                                        icon_name
+                                    ).classes(
+                                        f'{icon_color} text-xl'
+                                    )
+
+                                    ui.label(
+                                        option
+                                    ).classes(
+                                        'font-bold text-base'
+                                    )
+
+                                ui.label(
+                                    description
+                                ).classes(
+                                    'text-sm text-gray-600 leading-relaxed'
+                                )
+
+                            card.on(
+                                'click',
+                                lambda event, selected=option: set_health_impact(
+                                    selected
+                                ),
+                            )
 
                 with ui.row().classes(
                     'w-full gap-3 flex-wrap'
@@ -700,10 +803,7 @@ def days_page():
                     )
 
                     state['special_event_input'] = ui.select(
-                        [
-                            'No',
-                            'Yes',
-                        ],
+                        ['No', 'Yes'],
                         value='No',
                         label='Special Event',
                     ).props(
@@ -753,8 +853,8 @@ def days_page():
                     )
 
                 state['location_input'] = ui.input(
-                    'Location',
-                    placeholder='e.g. Home',
+                    'City',
+                    placeholder='e.g. Rabat',
                 ).props(
                     'outlined'
                 ).classes(
@@ -1037,7 +1137,7 @@ def days_page():
                 },
                 {
                     'name': 'location',
-                    'label': 'Location',
+                    'label': 'City',
                     'field': 'location',
                     'align': 'left',
                 },

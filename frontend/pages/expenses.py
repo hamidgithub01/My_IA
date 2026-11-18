@@ -1,5 +1,5 @@
 from nicegui import ui
-
+from services.data.budgets import get_budgets
 from services.data.expenses import (
     get_expenses,
     add_expense,
@@ -11,6 +11,7 @@ from services.data.expenses import (
 def expenses_page():
     state = {
         'expenses': [],
+        'budget_categories': [],
         'search': '',
         'category': 'All',
         'table': None,
@@ -35,6 +36,31 @@ def expenses_page():
             for expense in state['expenses']
             if expense.get('Category')
         })
+
+    def load_budget_categories():
+        try:
+            budgets = get_budgets() or []
+
+            categories = {
+                str(budget.get('Category', '')).strip()
+                for budget in budgets
+                if budget.get('Category')
+                and str(budget.get('Category', '')).strip()
+            }
+
+            state['budget_categories'] = sorted(categories)
+
+            return True
+
+        except Exception as exc:
+            state['budget_categories'] = []
+
+            ui.notify(
+                f'Unable to load budget categories: {exc}',
+                type='negative',
+            )
+
+            return False
 
     def filtered_expenses():
         search = state['search'].strip().lower()
@@ -171,6 +197,49 @@ def expenses_page():
 
         editing = expense is not None
 
+        categories_loaded = load_budget_categories()
+
+        options = list(state['budget_categories'])
+
+        current_category = ''
+
+        if editing:
+            current_category = str(
+                expense.get('Category', '') or ''
+            ).strip()
+
+            # Preserve an existing category even if it
+            # no longer exists in the Budgets page.
+            if current_category and current_category not in options:
+                options.append(current_category)
+
+        state['category_input'].options = options
+
+        state['category_input'].value = (
+            current_category if editing else None
+        )
+
+        if options:
+            state['category_input'].enable()
+        else:
+            state['category_input'].disable()
+
+        state['category_input'].update()
+
+        if not categories_loaded:
+            ui.notify(
+                'Budget categories could not be loaded. '
+                'Please try again.',
+                type='warning',
+            )
+
+        elif not state['budget_categories'] and not editing:
+            ui.notify(
+                'No budget categories are available. '
+                'Please add a category in Budgets first.',
+                type='warning',
+            )
+
         state['dialog_title'].text = (
             'Edit Expense'
             if editing
@@ -190,10 +259,6 @@ def expenses_page():
 
             state['time_input'].value = format_time(
                 expense.get('Time')
-            )
-
-            state['category_input'].value = str(
-                expense.get('Category', '') or ''
             )
 
             state['description_input'].value = str(
@@ -239,7 +304,27 @@ def expenses_page():
 
         if not category:
             ui.notify(
-                'Please enter a category.',
+                'Please select a category.',
+                type='warning',
+            )
+            return
+
+        editing_expense = state['editing_expense']
+
+        original_category = ''
+
+        if editing_expense is not None:
+            original_category = str(
+                editing_expense.get('Category', '') or ''
+            ).strip()
+
+        if (
+            category not in state['budget_categories']
+            and category != original_category
+        ):
+            ui.notify(
+                'Please select a category from the available '
+                'budget categories.',
                 type='warning',
             )
             return
@@ -445,9 +530,10 @@ def expenses_page():
                         'flex-1 min-w-[200px]'
                     )
 
-                state['category_input'] = ui.input(
-                    'Category',
-                    placeholder='e.g. Food',
+                state['category_input'] = ui.select(
+                    options=[],
+                    label='Category',
+                    value=None,
                 ).props(
                     'outlined'
                 ).classes(

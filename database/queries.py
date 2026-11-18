@@ -36,6 +36,7 @@ def get_table_count(table_name):
         cursor.close()
         connection.close()
 
+
 def get_all_table_counts():
     tables = [
         "days",
@@ -52,12 +53,32 @@ def get_all_table_counts():
         "prediction_feedback",
         "recurring",
         "travel",
+        "sleep",
     ]
-    
-    return {
-        table: get_table_count(table)
-        for table in tables
-    }
+
+    connection = None
+    cursor = None
+
+    try:
+        connection = get_connection()
+        cursor = connection.cursor()
+
+        counts = {}
+
+        for table in tables:
+            cursor.execute(
+                f"SELECT COUNT(*) FROM `{table}`"
+            )
+            counts[table] = cursor.fetchone()[0]
+
+        return counts
+
+    finally:
+        if cursor is not None:
+            cursor.close()
+
+        if connection is not None:
+            connection.close()
 
 # =========================================================
 # DAYS QUERIES
@@ -1967,4 +1988,226 @@ def delete_sleep_record(sleep_id):
 
     finally:
         cursor.close()
+        connection.close()
+
+
+# ==========================================================
+# DATA EXPLORER
+# ==========================================================
+
+DATA_EXPLORER_TABLES = {
+    "activities",
+    "budgets",
+    "days",
+    "events",
+    "expenses",
+    "goals",
+    "health_records",
+    "income",
+    "model_history",
+    "plans",
+    "prediction_feedback",
+    "recurring",
+    "settings",
+    "sleep",
+    "travel",
+}
+
+
+def get_table_explorer_data(
+    table_name,
+    page=1,
+    page_size=25,
+    search=None,
+):
+    """
+    Return table schema and a paginated set of records.
+
+    Only allowlisted tables can be inspected.
+    Search values are parameterized.
+    Table and column identifiers come from validated metadata.
+    """
+
+    if table_name not in DATA_EXPLORER_TABLES:
+        raise ValueError("Unsupported table.")
+
+    page = max(1, int(page))
+    page_size = int(page_size)
+
+    if page_size not in (25, 50, 100):
+        page_size = 25
+
+    search = str(search or "").strip()
+
+    connection = get_connection()
+    cursor = None
+
+    try:
+        cursor = connection.cursor(dictionary=True)
+
+        # --------------------------------------------------
+        # TABLE COLUMNS
+        # --------------------------------------------------
+
+        cursor.execute(
+            f"SHOW COLUMNS FROM `{table_name}`"
+        )
+
+        raw_columns = cursor.fetchall()
+
+        columns = [
+            {
+                "name": column["Field"],
+                "type": column["Type"],
+                "nullable": column["Null"] == "YES",
+                "key": column["Key"],
+            }
+            for column in raw_columns
+        ]
+
+        if not columns:
+            raise ValueError("Table has no accessible columns.")
+
+        # --------------------------------------------------
+        # PRIMARY KEY
+        # --------------------------------------------------
+
+        cursor.execute(
+            f"SHOW KEYS FROM `{table_name}` "
+            "WHERE Key_name = 'PRIMARY'"
+        )
+
+        primary_key_rows = cursor.fetchall()
+
+        primary_key_rows.sort(
+            key=lambda item: item["Seq_in_index"]
+        )
+
+        primary_keys = [
+            item["Column_name"]
+            for item in primary_key_rows
+        ]
+
+        # Use the first column as a fallback.
+        order_columns = primary_keys or [
+            columns[0]["name"]
+        ]
+
+        order_clause = ", ".join(
+            f"`{name}`"
+            for name in order_columns
+        )
+
+        # --------------------------------------------------
+        # SEARCHABLE COLUMNS
+        # --------------------------------------------------
+
+        searchable_types = {
+            "char",
+            "varchar",
+            "tinytext",
+            "text",
+            "mediumtext",
+            "date",
+            "datetime",
+            "timestamp",
+            "time",
+            "year",
+            "tinyint",
+            "smallint",
+            "mediumint",
+            "int",
+            "bigint",
+            "decimal",
+            "float",
+            "double",
+        }
+
+        searchable_columns = []
+
+        for column in columns:
+            data_type = (
+                column["type"]
+                .lower()
+                .split("(")[0]
+            )
+
+            if data_type in searchable_types:
+                searchable_columns.append(
+                    column["name"]
+                )
+
+        where_clause = ""
+        search_params = []
+
+        if search and searchable_columns:
+            conditions = [
+                f"CAST(`{name}` AS CHAR) LIKE %s"
+                for name in searchable_columns
+            ]
+
+            where_clause = (
+                " WHERE " + " OR ".join(conditions)
+            )
+
+            search_params = [
+                f"%{search}%"
+                for _ in searchable_columns
+            ]
+
+        # --------------------------------------------------
+        # TOTAL MATCHING RECORDS
+        # --------------------------------------------------
+
+        cursor.execute(
+            f"SELECT COUNT(*) AS total "
+            f"FROM `{table_name}`"
+            f"{where_clause}",
+            search_params,
+        )
+
+        total = cursor.fetchone()["total"]
+
+        total_pages = max(
+            1,
+            (total + page_size - 1) // page_size,
+        )
+
+        page = min(page, total_pages)
+
+        offset = (page - 1) * page_size
+
+        # --------------------------------------------------
+        # PAGINATED RECORDS
+        # --------------------------------------------------
+
+        cursor.execute(
+            f"""
+            SELECT *
+            FROM `{table_name}`
+            {where_clause}
+            ORDER BY {order_clause}
+            LIMIT %s OFFSET %s
+            """,
+            search_params + [page_size, offset],
+        )
+
+        records = cursor.fetchall()
+
+        return {
+            "table_name": table_name,
+            "columns": columns,
+            "primary_keys": primary_keys,
+            "records": records,
+            "total": total,
+            "page": page,
+            "page_size": page_size,
+            "total_pages": total_pages,
+            "search": search,
+        }
+
+    finally:
+        if cursor is not None:
+            cursor.close()
+
         connection.close()

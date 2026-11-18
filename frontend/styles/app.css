@@ -394,3 +394,207 @@ a:hover {
         animation-iteration-count: 1 !important;
     }
 }
+
+/* ==========================================================
+   DATA PAGE — COLOR SYSTEM
+   ========================================================== */
+
+.data-page {
+    --data-blue: #2563eb;
+    --data-blue-bg: #eff6ff;
+    --data-green: #059669;
+    --data-green-bg: #ecfdf5;
+    --data-purple: #7c3aed;
+    --data-purple-bg: #f5f3ff;
+    --data-orange: #ea580c;
+    --data-orange-bg: #fff7ed;
+    --data-pink: #db2777;
+    --data-pink-bg: #fdf2f8;
+    --data-cyan: #0891b2;
+    --data-cyan-bg: #ecfeff;
+}
+
+/* Overview metric cards */
+
+.data-page .data-metric-card {
+    position: relative;
+    overflow: hidden;
+    min-height: 154px;
+    padding: 20px;
+    border: 1px solid transparent;
+    border-radius: 18px;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.045);
+    transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.data-page .data-metric-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.09);
+}
+
+.data-page .data-metric-card::after {
+    content: "";
+    position: absolute;
+    width: 105px;
+    height: 105px;
+    right: -32px;
+    bottom: -42px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.055;
+}
+
+.data-page .data-tone-blue {
+    color: var(--data-blue);
+    background: linear-gradient(135deg, #ffffff 0%, var(--data-blue-bg) 100%);
+    border-color: #dbeafe;
+}
+
+.data-page .data-tone-green {
+    color: var(--data-green);
+    background: linear-gradient(135deg, #ffffff 0%, var(--data-green-bg) 100%);
+    border-color: #d1fae5;
+}
+
+.data-page .data-tone-purple {
+    color: var(--data-purple);
+    background: linear-gradient(135deg, #ffffff 0%, var(--data-purple-bg) 100%);
+    border-color: #ede9fe;
+}
+
+.data-page .data-tone-orange {
+    color: var(--data-orange);
+    background: linear-gradient(135deg, #ffffff 0%, var(--data-orange-bg) 100%);
+    border-color: #fed7aa;
+}
+
+.data-page .data-tone-pink {
+    color: var(--data-pink);
+    background: linear-gradient(135deg, #ffffff 0%, var(--data-pink-bg) 100%);
+    border-color: #fbcfe8;
+}
+
+.data-page .data-tone-cyan {
+    color: var(--data-cyan);
+    background: linear-gradient(135deg, #ffffff 0%, var(--data-cyan-bg) 100%);
+    border-color: #cffafe;
+}
+
+.data-page .data-metric-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.82);
+    box-shadow: 0 2px 7px rgba(15, 23, 42, 0.055);
+}
+
+.data-page .data-metric-label {
+    color: #64748b;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.data-page .data-metric-value {
+    color: #172033;
+    font-size: 29px;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -0.8px;
+    font-variant-numeric: tabular-nums;
+}
+
+.data-page .data-metric-subtitle {
+    color: #7b8495;
+    font-size: 11px;
+}
+
+/* Data source cards */
+
+.data-page .data-source-card {
+    background: #ffffff;
+    border: 1px solid #e8ebf2;
+    border-radius: 16px;
+    padding: 17px;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.035);
+    transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.data-page .data-source-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.075);
+}
+
+.data-page .data-source-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 13px;
+}
+
+.data-page .data-source-count {
+    font-size: 21px;
+    font-weight: 800;
+    color: #172033;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Development dataset notice */
+
+.data-page .data-development-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 13px;
+    padding: 16px 18px;
+    border: 1px solid #bfdbfe;
+    border-radius: 16px;
+    background: linear-gradient(110deg, #eff6ff, #f5f3ff);
+}
+
+.data-page .data-development-notice-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    color: #2563eb;
+    background: #ffffff;
+}
+
+/* Data quality cards */
+
+.data-page .data-quality-card {
+    padding: 16px;
+    background: #f8fafc;
+    border: 1px solid #e8edf4;
+    border-radius: 14px;
+}
+
+.data-page .data-quality-label {
+    color: #64748b;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.data-page .data-quality-value {
+    color: #334155;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+@media (max-width: 640px) {
+    .data-page .data-metric-card {
+        min-height: 140px;
+        padding: 16px;
+    }
+
+    .data-page .data-metric-value {
+        font-size: 25px;
+    }
+}

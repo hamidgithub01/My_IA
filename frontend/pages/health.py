@@ -9,7 +9,169 @@ from services.data.health import (
 )
 
 
+HEALTH_STATUS_OPTIONS = {
+    'Healthy — No health problem currently affecting me': 'Healthy',
+    'Sick — I currently have an illness or symptoms': 'Sick',
+    'Recovering — I am recovering from a recent illness': 'Recovering',
+    'Monitoring — I am watching a health issue that needs follow-up': 'Monitoring',
+}
+
+ENERGY_OPTIONS = {
+    'I could not do most of my daily activities because of exhaustion': 0,
+    'I was very tired and could only manage essential tasks': 2,
+    'I completed some activities but needed frequent rest': 4,
+    'I managed my usual activities, with some tiredness': 6,
+    'I was active and completed my activities without noticeable tiredness': 8,
+    'I felt very energetic and could do extra activities easily': 10,
+}
+
+SEVERITY_OPTIONS = {
+    'I had no symptoms': 0,
+    'I noticed symptoms, but they did not affect my day': 1,
+    'I felt some discomfort, but continued my day normally': 2,
+    'I had to reduce some activities or take breaks': 3,
+    'My symptoms prevented me from doing some usual activities': 4,
+    'My symptoms prevented me from doing most daily activities': 5,
+}
+
+PHYSICAL_ACTIVITY_OPTIONS = {
+    'Sedentary — Mostly sitting or lying down; movement only for essential daily needs': 'sedentary',
+
+    'Very Light — Brief, occasional movement; short, slow walks or standing for short periods': 'very_light',
+
+    'Light — Frequent easy movement or 30–90 minutes of light activity; breathing stays normal': 'light',
+
+    'Moderate — 30–60 minutes of moderate activity, such as brisk walking; breathing becomes faster, but conversation remains comfortable': 'moderate',
+
+    'High — 60–120 minutes of moderate activity, OR several hours of light-to-moderate physical work, such as standing, walking repeatedly, and manual work': 'high',
+
+    'Very High — Prolonged strenuous activity, heavy lifting, or intense physical work requiring substantial muscular effort and noticeably increased breathing': 'very_high',
+}
+
+
+SUGAR_INTAKE_OPTIONS = {
+    'None — 0 g/day; no added or free sugars': 'none',
+
+    'Very Low — 1–5 g/day; approximately ¼–1 teaspoon': 'very_low',
+
+    'Low — 6–15 g/day; approximately 1½–4 teaspoons': 'low',
+
+    'Moderate — 16–25 g/day; approximately 4–6 teaspoons': 'moderate',
+
+    'High — 26–50 g/day; approximately 7–12 teaspoons': 'high',
+
+    'Very High — More than 50 g/day; more than 12 teaspoons': 'very_high',
+}
+
+
+SUGAR_INTAKE_ALIASES = {
+    'none': 'none',
+    'no sugar': 'none',
+    'no added sugar': 'none',
+    'very low': 'very_low',
+    'low': 'low',
+    'medium': 'moderate',
+    'moderate': 'moderate',
+    'high': 'high',
+    'very high': 'very_high',
+}
+
+
+PHYSICAL_ACTIVITY_ALIASES = {
+    'sedentary': 'sedentary',
+    'very light': 'very_light',
+    'light': 'light',
+    'medium': 'moderate',
+    'moderate': 'moderate',
+    'high': 'high',
+    'very high': 'very_high',
+}
+
+def _select_options(options):
+    return {
+        value: label
+        for label, value in options.items()
+    }
+
+def _option_label(options, value):
+    for label, option_value in options.items():
+        if _same_option_value(option_value, value):
+            return label
+    return f'Existing value: {value}'
+
+
+def _same_option_value(left, right):
+    if str(left) == str(right):
+        return True
+    try:
+        return float(left) == float(right)
+    except (TypeError, ValueError):
+        return False
+
+
+def _options_with_legacy_value(options, value):
+    result = dict(options)
+    if value is not None and not any(
+        _same_option_value(value, option_value)
+        for option_value in options.values()
+    ):
+        result[f'Existing value: {value} (legacy)'] = value
+    return result
+
+def _normalize_category_value(options, value, aliases):
+    if value is None:
+        return None
+
+    raw_value = str(value).strip()
+
+    if not raw_value:
+        return None
+
+    for option_value in options.values():
+        if str(option_value).casefold() == raw_value.casefold():
+            return option_value
+
+    return aliases.get(raw_value.casefold(), raw_value)
+
+
+def _category_label(options, aliases, value):
+    normalized = _normalize_category_value(
+        options,
+        value,
+        aliases,
+    )
+
+    if normalized is None:
+        return ''
+
+    return _option_label(options, normalized)
+
 def health_page():
+    ui.add_head_html('''
+    <style>
+        .health-choice-popup .q-item {
+            min-height: 48px;
+            padding: 10px 16px;
+        }
+
+        .health-choice-popup .q-item__label {
+            font-size: 14px;
+            font-weight: 500;
+            line-height: 1.6;
+            color: #1f2937;
+            white-space: normal;
+        }
+
+        .health-choice-popup .q-item--active {
+            background: #eef2ff;
+        }
+
+        .health-choice-popup .q-item--active .q-item__label {
+            color: #3730a3;
+            font-weight: 600;
+        }
+    </style>
+    ''')
     state = {
         'records': [],
         'search': '',
@@ -105,23 +267,32 @@ def health_page():
                 'status': str(
                     record.get('Health_Status', '') or ''
                 ),
-                'energy': format_number(
-                    record.get('Energy_Level')
+                'energy': (
+                    _option_label(ENERGY_OPTIONS, record.get('Energy_Level'))
+                    if record.get('Energy_Level') is not None
+                    else ''
                 ),
                 'symptoms': str(
                     record.get('Symptoms', '') or ''
                 ),
-                'severity': int(
-                    record.get('Severity') or 0
+                'severity': (
+                    _option_label(SEVERITY_OPTIONS, record.get('Severity'))
+                    if record.get('Severity') is not None
+                    else ''
                 ),
                 'treatment': str(
                     record.get('Treatment', '') or ''
                 ),
-                'physical_activity': str(
-                    record.get('Physical_Activity', '') or ''
+                'physical_activity': _category_label(
+                    PHYSICAL_ACTIVITY_OPTIONS,
+                    PHYSICAL_ACTIVITY_ALIASES,
+                    record.get('Physical_Activity'),
                 ),
-                'sugar_intake': str(
-                    record.get('Sugar_Intake', '') or ''
+
+                'sugar_intake': _category_label(
+                    SUGAR_INTAKE_OPTIONS,
+                    SUGAR_INTAKE_ALIASES,
+                    record.get('Sugar_Intake'),
                 ),
                 'sleep_quality': str(
                     record.get('Sleep_Quality', '') or ''
@@ -253,13 +424,23 @@ def health_page():
                 record.get('Date')
             )
 
-            state['status_input'].value = str(
+            existing_status = str(
                 record.get('Health_Status', '') or ''
             )
+            state['status_input'].options = _select_options(
+                _options_with_legacy_value(
+                    HEALTH_STATUS_OPTIONS, existing_status
+                )
+            )
+            state['status_input'].value = existing_status
 
+            existing_energy = record.get('Energy_Level')
+            state['energy_input'].options = _select_options(
+                _options_with_legacy_value(ENERGY_OPTIONS, existing_energy)
+            )
             state['energy_input'].value = (
-                float(record.get('Energy_Level'))
-                if record.get('Energy_Level') is not None
+                float(existing_energy)
+                if existing_energy is not None
                 else None
             )
 
@@ -267,21 +448,48 @@ def health_page():
                 record.get('Symptoms', '') or ''
             )
 
-            state['severity_input'].value = int(
-                record.get('Severity') or 0
+            existing_severity = record.get('Severity')
+            state['severity_input'].options = _select_options(
+                _options_with_legacy_value(SEVERITY_OPTIONS, existing_severity)
+            )
+            state['severity_input'].value = (
+                int(existing_severity)
+                if existing_severity is not None
+                else None
             )
 
             state['treatment_input'].value = str(
                 record.get('Treatment', '') or ''
             )
 
-            state['physical_activity_input'].value = str(
-                record.get('Physical_Activity', '') or ''
+            existing_activity = _normalize_category_value(
+                PHYSICAL_ACTIVITY_OPTIONS,
+                record.get('Physical_Activity'),
+                PHYSICAL_ACTIVITY_ALIASES,
             )
 
-            state['sugar_intake_input'].value = str(
-                record.get('Sugar_Intake', '') or ''
+            state['physical_activity_input'].options = _select_options(
+                _options_with_legacy_value(
+                    PHYSICAL_ACTIVITY_OPTIONS,
+                    existing_activity,
+                )
             )
+            state['physical_activity_input'].value = existing_activity
+
+
+            existing_sugar = _normalize_category_value(
+                SUGAR_INTAKE_OPTIONS,
+                record.get('Sugar_Intake'),
+                SUGAR_INTAKE_ALIASES,
+            )
+
+            state['sugar_intake_input'].options = _select_options(
+                _options_with_legacy_value(
+                    SUGAR_INTAKE_OPTIONS,
+                    existing_sugar,
+                )
+            )
+            state['sugar_intake_input'].value = existing_sugar
 
             state['sleep_quality_input'].value = str(
                 record.get('Sleep_Quality', '') or ''
@@ -297,13 +505,18 @@ def health_page():
 
         else:
             state['date_input'].value = ''
-            state['status_input'].value = ''
+            state['status_input'].options = _select_options(HEALTH_STATUS_OPTIONS)
+            state['status_input'].value = None
+            state['energy_input'].options = _select_options(ENERGY_OPTIONS)
             state['energy_input'].value = None
             state['symptoms_input'].value = ''
-            state['severity_input'].value = 0
+            state['severity_input'].options = _select_options(SEVERITY_OPTIONS)
+            state['severity_input'].value = None
             state['treatment_input'].value = ''
-            state['physical_activity_input'].value = ''
-            state['sugar_intake_input'].value = ''
+            state['physical_activity_input'].options = _select_options(PHYSICAL_ACTIVITY_OPTIONS)
+            state['physical_activity_input'].value = None
+            state['sugar_intake_input'].options = _select_options( SUGAR_INTAKE_OPTIONS)
+            state['sugar_intake_input'].value = None
             state['sleep_quality_input'].value = ''
             state['water_intake_input'].value = ''
             state['notes_input'].value = ''
@@ -375,30 +588,47 @@ def health_page():
 
         if not health_status:
             ui.notify(
-                'Please enter a health status.',
+                'Please select a health status.',
                 type='warning',
             )
             return
 
         try:
+            record = state['editing_record']
+
             if energy_level in ('', None):
                 energy_level = None
             else:
                 energy_level = float(energy_level)
+                allowed_energy = set(ENERGY_OPTIONS.values())
+                legacy_energy_unchanged = (
+                    record is not None
+                    and record.get('Energy_Level') is not None
+                    and float(record.get('Energy_Level')) == energy_level
+                )
+                if energy_level not in allowed_energy and not legacy_energy_unchanged:
+                    ui.notify(
+                        'Please choose one of the available energy descriptions.',
+                        type='warning',
+                    )
+                    return
 
             if severity in ('', None):
-                severity = 0
+                severity = None
             else:
                 severity = int(severity)
-
-            if severity < 0:
-                ui.notify(
-                    'Severity cannot be negative.',
-                    type='warning',
+                allowed_severity = set(SEVERITY_OPTIONS.values())
+                legacy_severity_unchanged = (
+                    record is not None
+                    and record.get('Severity') is not None
+                    and int(record.get('Severity')) == severity
                 )
-                return
-
-            record = state['editing_record']
+                if severity not in allowed_severity and not legacy_severity_unchanged:
+                    ui.notify(
+                        'Please choose one of the available symptom-impact descriptions.',
+                        type='warning',
+                    )
+                    return
 
             if record is None:
                 add_health_record(
@@ -592,37 +822,34 @@ def health_page():
                         'flex-1 min-w-[200px]'
                     )
 
-                    state['status_input'] = ui.input(
-                        'Health Status',
-                        placeholder='e.g. Healthy, Normal, Sick',
+                    state['status_input'] = ui.select(
+                        options=_select_options(HEALTH_STATUS_OPTIONS),
+                        label='How would you describe your overall health today?',
                     ).props(
-                        'outlined'
+                        'outlined clearable'
                     ).classes(
-                        'flex-1 min-w-[200px]'
+                        'flex-1 min-w-[260px]'
                     )
 
                 with ui.row().classes(
                     'w-full gap-3 flex-wrap'
                 ):
-                    state['energy_input'] = ui.number(
-                        'Energy Level',
-                        min=0,
-                        max=100,
-                        step=0.01,
+                    state['energy_input'] = ui.select(
+                        options=_select_options(ENERGY_OPTIONS),
+                        label='How active and energetic did you feel today?',
                     ).props(
-                        'outlined clearable'
+                        'outlined clearable popup-content-class=health-choice-popup'
                     ).classes(
-                        'flex-1 min-w-[180px]'
+                        'flex-1 min-w-[280px]'
                     )
 
-                    state['severity_input'] = ui.number(
-                        'Severity',
-                        min=0,
-                        step=1,
+                    state['severity_input'] = ui.select(
+                        options=_select_options(SEVERITY_OPTIONS),
+                        label='How much did your symptoms affect your day?',
                     ).props(
-                        'outlined'
+                        'outlined clearable popup-content-class=health-choice-popup'
                     ).classes(
-                        'flex-1 min-w-[180px]'
+                        'flex-1 min-w-[280px]'
                     )
 
                 state['symptoms_input'] = ui.input(
@@ -643,26 +870,39 @@ def health_page():
                     'w-full'
                 )
 
-                with ui.row().classes(
-                    'w-full gap-3 flex-wrap'
-                ):
-                    state['physical_activity_input'] = ui.input(
-                        'Physical Activity',
-                        placeholder='e.g. Walking, Gym',
-                    ).props(
-                        'outlined'
-                    ).classes(
-                        'flex-1 min-w-[220px]'
-                    )
+                with ui.row().classes('w-full gap-3 flex-wrap'):
 
-                    state['sugar_intake_input'] = ui.input(
-                        'Sugar Intake',
-                        placeholder='e.g. Low, Medium, High',
-                    ).props(
-                        'outlined'
-                    ).classes(
-                        'flex-1 min-w-[220px]'
-                    )
+                    with ui.column().classes('flex-1 min-w-[220px] gap-1'):
+                        state['physical_activity_input'] = ui.select(
+                            _select_options(PHYSICAL_ACTIVITY_OPTIONS),
+                            label='Physical Activity',
+                            value=None,
+                        ).props(
+                            'outlined popup-content-class=health-choice-popup'
+                        ).classes('w-full')
+
+                        ui.label(
+                            'Consider your entire day, including work, walking, household tasks, and exercise. '
+                            'Several hours of standing, repeated walking, and manual work can count as High activity.'
+                        ).classes(
+                            'text-xs text-gray-500 leading-relaxed'
+                        )
+
+                        with ui.column().classes('flex-1 min-w-[220px] gap-1'):
+                            state['sugar_intake_input'] = ui.select(
+                                _select_options(SUGAR_INTAKE_OPTIONS),
+                                label='Sugar Intake',
+                                value=None,
+                            ).props(
+                                'outlined popup-content-class=health-choice-popup'
+                            ).classes('w-full')
+
+                            ui.label(
+                                'Estimate your total daily free sugar intake. Include added sugar, honey, syrups, '
+                                'sweetened drinks, and fruit juice. Do not count sugar in whole fruit.'
+                            ).classes(
+                                'text-xs text-gray-500 leading-relaxed'
+                            )
 
                 with ui.row().classes(
                     'w-full gap-3 flex-wrap'
@@ -797,7 +1037,7 @@ def health_page():
                 'shadow-none border border-gray-200'
             ):
                 ui.label(
-                    'Healthy Records'
+                    'Healthy Days'
                 ).classes(
                     'text-xs font-medium text-gray-500'
                 )
@@ -814,7 +1054,7 @@ def health_page():
                 'shadow-none border border-gray-200'
             ):
                 ui.label(
-                    'Avg. Severity'
+                    'Average Symptom Impact'
                 ).classes(
                     'text-xs font-medium text-gray-500'
                 )
