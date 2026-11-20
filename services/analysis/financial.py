@@ -1,5 +1,5 @@
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 from database.queries import (
     get_all_income,
@@ -142,6 +142,104 @@ def get_financial_period_summary(reference_date=None):
         'total_expenses': total_expenses,
         'balance': total_income - total_expenses,
     }
+
+
+def get_financial_period_analysis(reference_date=None):
+    """
+    Return detailed financial analysis for a selected
+    22nd-to-21st financial period, including comparison
+    with the previous financial period.
+    """
+
+    current_period = get_financial_period_summary(
+        reference_date=reference_date
+    )
+
+    start_date = current_period['start_date']
+    end_date = current_period['end_date']
+
+    # Previous financial period
+    previous_period = get_financial_period_summary(
+        reference_date=start_date - timedelta(days=1)
+    )
+
+    income_records = get_all_income()
+    expense_records = get_all_expenses()
+
+    expenses_by_category = {}
+    daily_expenses = {}
+    daily_income = {}
+
+    def normalize_record_date(value):
+        if isinstance(value, datetime):
+            return value.date()
+
+        if isinstance(value, date):
+            return value
+
+        if isinstance(value, str):
+            for date_format in ("%Y-%m-%d", "%Y-%m-%d %H:%M:%S"):
+                try:
+                    return datetime.strptime(
+                        value,
+                        date_format
+                    ).date()
+                except ValueError:
+                    continue
+
+        return None
+
+    # Income by day
+    for record in income_records:
+        record_date = normalize_record_date(
+            record.get('Date')
+        )
+
+        if (
+            record_date is None
+            or not start_date <= record_date <= end_date
+        ):
+            continue
+
+        amount = float(record.get('Amount') or 0)
+
+        daily_income[record_date] = (
+            daily_income.get(record_date, 0.0) + amount
+        )
+
+    # Expenses by category and day
+    for record in expense_records:
+        record_date = normalize_record_date(
+            record.get('Date')
+        )
+
+        if (
+            record_date is None
+            or not start_date <= record_date <= end_date
+        ):
+            continue
+
+        amount = float(record.get('Amount') or 0)
+        category = record.get('Category') or 'Uncategorized'
+
+        expenses_by_category[category] = (
+            expenses_by_category.get(category, 0.0) + amount
+        )
+
+        daily_expenses[record_date] = (
+            daily_expenses.get(record_date, 0.0) + amount
+        )
+
+    return {
+        'summary': current_period,
+        'previous_summary': previous_period,
+        'expenses_by_category': dict(
+            sorted(expenses_by_category.items())
+        ),
+        'daily_expenses': dict(sorted(daily_expenses.items())),
+        'daily_income': dict(sorted(daily_income.items())),
+    }
+
 
 def get_recent_income(limit=5):
     """

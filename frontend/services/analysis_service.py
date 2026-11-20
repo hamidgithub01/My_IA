@@ -4,6 +4,7 @@ from datetime import date
 from services.analysis.financial import (
     get_financial_summary,
     get_financial_period_summary,
+    get_financial_period_analysis,
     get_budget_status,
     get_budgets_missing_month_count,
     get_expenses_by_category,
@@ -20,7 +21,10 @@ from services.analysis.financial import (
 # FINANCIAL ANALYSIS SERVICE
 # ==========================================================
 
-def get_analysis_data(selected_month=None):
+def get_analysis_data(
+    selected_month=None,
+    period_reference_date=None
+):
     """
     Return all financial analysis data required by
     the Analysis page.
@@ -48,7 +52,15 @@ def get_analysis_data(selected_month=None):
         selected_month=selected_month
     )
 
-    financial_period = get_financial_period_summary()
+    financial_period = get_financial_period_summary(
+        reference_date=period_reference_date
+    )
+
+    financial_period_analysis = (
+        get_financial_period_analysis(
+            reference_date=period_reference_date
+        )
+    )
 
     budgets_missing_month_count = (
         get_budgets_missing_month_count()
@@ -68,6 +80,7 @@ def get_analysis_data(selected_month=None):
         'expenses_by_month': expenses_by_month,
         'budget_status': budget_status,
         'financial_period': financial_period,
+        'financial_period_analysis': financial_period_analysis,
         'budgets_missing_month_count': budgets_missing_month_count,
         'selected_month': selected_month,
         'average_daily_expense': average_daily_expense,
@@ -148,7 +161,11 @@ def get_recent_activity():
 # PAGE DATA
 # ==========================================================
 
-def load_analysis_page_data(selected_month=None):
+def load_analysis_page_data(
+    selected_month=None,
+    period_reference_date=None
+):
     return get_analysis_data(
-        selected_month=selected_month
+        selected_month=selected_month,
+        period_reference_date=period_reference_date
     )

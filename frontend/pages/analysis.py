@@ -1,5 +1,5 @@
+from datetime import date
 from nicegui import ui
-
 from frontend.services.analysis_service import (
 load_analysis_page_data,
 )
@@ -19,53 +19,155 @@ badge,
 
 def analysis_page():
 
+    today = date.today()
 
-    data = load_analysis_page_data()
+    selected_period_date = {
+        'value': today,
+    }
 
-    with ui.column().classes(
-        'w-full '
-        'min-w-0 '
-        'gap-6'
+    selected_budget_month = {
+        'value': today.replace(day=1),
+    }
+
+    _page_header()
+
+    @ui.refreshable
+    def analysis_content():
+
+        data = load_analysis_page_data(
+            selected_month=selected_budget_month['value'],
+            period_reference_date=selected_period_date['value'],
+        )
+
+        with ui.column().classes(
+            'w-full '
+            'min-w-0 '
+            'gap-6'
+        ):
+
+            _overview_section(
+                data.get('summary', {})
+            )
+
+            _financial_period_section(
+                data.get('financial_period_analysis', {})
+            )
+
+            _period_category_chart(
+                data.get('financial_period_analysis', {})
+            )
+
+            _period_daily_activity_chart(
+                data.get('financial_period_analysis', {})
+            )
+
+            _income_expense_section(
+                data.get('income_vs_expenses', {})
+            )
+
+            _category_section(
+                data.get('expenses_by_category', {}),
+                data.get(
+                    'expense_category_percentages',
+                    {},
+                ),
+            )
+
+            _monthly_section(
+                data.get('expenses_by_month', {})
+            )
+
+            _budget_section(
+                data.get('budget_status', []),
+                data.get('budgets_missing_month', 0),
+            )
+
+            _daily_average_section(
+                data.get(
+                    'average_daily_expense',
+                    0,
+                )
+            )
+
+            _recent_activity_section(
+                data.get('recent_income', []),
+                data.get('recent_expenses', []),
+            )
+
+    _analysis_filters(
+        selected_period_date,
+        selected_budget_month,
+        analysis_content.refresh,
+    )
+
+    analysis_content()
+
+
+# ==========================================================
+# ANALYSIS FILTERS
+# ==========================================================
+
+
+def _analysis_filters(
+    selected_period_date,
+    selected_budget_month,
+    refresh_analysis,
+):
+
+    with ui.element('div').classes(
+        'grid grid-cols-1 lg:grid-cols-2 gap-4 w-full'
     ):
 
-        _page_header()
-
-        _overview_section(
-            data.get('summary', {})
-        )
-
-        _income_expense_section(
-            data.get('income_vs_expenses', {})
-        )
-
-        _category_section(
-            data.get('expenses_by_category', {}),
-            data.get(
-                'expense_category_percentages',
-                {},
+        with app_card(
+            title='Financial Period',
+            subtitle=(
+                'Choose any date within the financial cycle '
+                '(22nd to 21st)'
             ),
-        )
+            icon='date_range',
+        ):
 
-        _monthly_section(
-            data.get('expenses_by_month', {})
-        )
+            ui.date(
+                value=selected_period_date['value'].isoformat(),
+                on_change=lambda event: (
+                    selected_period_date.update(
+                        value=date.fromisoformat(event.value)
+                    ),
+                    refresh_analysis(),
+                ),
+            ).props(
+                'outlined'
+            ).classes('w-full')
 
-        _budget_section(
-            data.get('budget_status', [])
-        )
-
-        _daily_average_section(
-            data.get(
-                'average_daily_expense',
-                0,
+            ui.label(
+                'The selected date determines the financial period.'
+            ).classes(
+                'text-xs text-secondary-app'
             )
-        )
 
-        _recent_activity_section(
-            data.get('recent_income', []),
-            data.get('recent_expenses', []),
-        )
+        with app_card(
+            title='Budget Month',
+            subtitle='Select a calendar month and year',
+            icon='calendar_month',
+        ):
 
+            ui.date(
+                value=selected_budget_month['value'].isoformat(),
+                on_change=lambda event: (
+                    selected_budget_month.update(
+                        value=date.fromisoformat(event.value).replace(day=1)
+                    ),
+                    refresh_analysis(),
+                ),
+            ).props(
+                'outlined default-view=Months mask=YYYY-MM-DD'
+            ).classes('w-full')
+
+            ui.label(
+                'Budget analysis uses the selected calendar month, not the financial period.'
+            ).classes(
+                'text-xs text-secondary-app'
+            )
 
 # ==========================================================
 
@@ -272,6 +374,275 @@ def _income_expense_section(data):
 
 
 # ==========================================================
+# SELECTED FINANCIAL PERIOD
+# ==========================================================
+
+
+def _financial_period_section(period_analysis):
+
+    summary = period_analysis.get('summary', {})
+    previous = period_analysis.get('previous_summary', {})
+
+
+    income = _to_float(
+        summary.get(
+            'income',
+            summary.get('total_income', 0),
+        )
+    )
+    
+    expenses = _to_float(
+        summary.get(
+            'expenses',
+            summary.get('total_expenses', 0),
+        )
+    )
+
+    balance = _to_float(
+        summary.get('balance', income - expenses)
+    )
+
+    previous_income = _to_float(
+        previous.get(
+            'income',
+            previous.get('total_income', 0),
+        )
+    )
+
+    previous_expenses = _to_float(
+        previous.get(
+            'expenses',
+            previous.get('total_expenses', 0),
+        )
+    )
+    
+    previous_balance = _to_float(
+        previous.get(
+            'balance',
+            previous_income - previous_expenses,
+        )
+    )
+
+    start = summary.get('start_date')
+    end = summary.get('end_date')
+
+    def comparison_text(current, previous_value, increase_is_good=True):
+
+        difference = current - previous_value
+
+        if previous_value == 0:
+
+            if current == 0:
+                return 'No change — no previous baseline', 'text-secondary-app'
+
+            return 'New activity — percentage unavailable', 'text-secondary-app'
+
+        percentage = (
+            abs(difference) / abs(previous_value) * 100
+        )
+
+        if difference > 0:
+            direction = '↑'
+            color = (
+                'text-green-600'
+                if increase_is_good
+                else 'text-red-600'
+            )
+
+        elif difference < 0:
+            direction = '↓'
+            color = (
+                'text-red-600'
+                if increase_is_good
+                else 'text-green-600'
+            )
+
+        else:
+            direction = '—'
+            color = 'text-secondary-app'
+
+        signed_difference = (
+            f'+{_money(difference)}'
+            if difference > 0
+            else f'-{_money(abs(difference))}'
+            if difference < 0
+            else _money(0)
+        )
+
+        return (
+            f'{direction} {signed_difference} ({percentage:.1f}%)',
+            color,
+        )
+
+    income_change, income_color = comparison_text(
+        income,
+        previous_income,
+        increase_is_good=True,
+    )
+
+    expenses_change, expenses_color = comparison_text(
+        expenses,
+        previous_expenses,
+        increase_is_good=False,
+    )
+
+    balance_change, balance_color = comparison_text(
+        balance,
+        previous_balance,
+        increase_is_good=True,
+    )
+
+    with ui.column().classes('w-full gap-3'):
+
+        section_title(
+            'Selected Financial Period',
+            'Financial performance from the 22nd to the 21st',
+        )
+
+        with app_card(
+            title='Financial Period Summary',
+            subtitle=(
+                f'{_period_date_label(start)} — '
+                f'{_period_date_label(end)}'
+            ),
+            icon='calendar_month',
+        ):
+
+            with ui.element('div').classes(
+                'grid grid-cols-1 sm:grid-cols-3 gap-4 w-full'
+            ):
+
+                metric_card(
+                    title='Period Income',
+                    value=_money(income),
+                    subtitle='Income during this period',
+                    icon='trending_up',
+                )
+
+                metric_card(
+                    title='Period Expenses',
+                    value=_money(expenses),
+                    subtitle='Expenses during this period',
+                    icon='trending_down',
+                )
+
+                metric_card(
+                    title='Period Balance',
+                    value=_money(balance),
+                    subtitle='Income minus expenses',
+                    icon='account_balance_wallet',
+                )
+
+        with app_card(
+            title='Period Comparison',
+            subtitle=(
+                'Selected period compared with the previous '
+                'financial period'
+            ),
+            icon='compare_arrows',
+        ):
+
+            ui.echart({
+                'color': ['#16A34A', '#F59E0B'],
+                'tooltip': {'trigger': 'axis'},
+                'legend': {
+                    'data': ['Income', 'Expenses'],
+                },
+                'grid': {
+                    'left': '3%',
+                    'right': '4%',
+                    'bottom': '8%',
+                    'containLabel': True,
+                },
+                'xAxis': {
+                    'type': 'category',
+                    'data': [
+                        'Previous Period',
+                        'Selected Period',
+                    ],
+                },
+                'yAxis': {
+                    'type': 'value',
+                },
+                'series': [
+                    {
+                        'name': 'Income',
+                        'type': 'bar',
+                        'barMaxWidth': 48,
+                        'data': [
+                            previous_income,
+                            income,
+                        ],
+                        'itemStyle': {
+                            'borderRadius': [6, 6, 0, 0],
+                        },
+                    },
+                    {
+                        'name': 'Expenses',
+                        'type': 'bar',
+                        'barMaxWidth': 48,
+                        'data': [
+                            previous_expenses,
+                            expenses,
+                        ],
+                        'itemStyle': {
+                            'borderRadius': [6, 6, 0, 0],
+                        },
+                    },
+                ],
+            }).classes('w-full h-80')
+
+            ui.separator()
+
+            section_title(
+                'Period-to-Period Changes',
+                'Absolute and percentage changes compared with the previous period',
+            )
+
+            comparisons = [
+                ('Income Change', income_change, income_color),
+                ('Expenses Change', expenses_change, expenses_color),
+                ('Balance Change', balance_change, balance_color),
+            ]
+
+            with ui.element('div').classes(
+                'grid grid-cols-1 md:grid-cols-3 gap-4 w-full'
+            ):
+
+                for title, value, color in comparisons:
+
+                    with ui.element('div').classes(
+                        'rounded-xl p-4 '
+                        'border border-gray-200 '
+                        'dark:border-gray-700 '
+                        'bg-gray-50 dark:bg-gray-900'
+                    ):
+
+                        ui.label(title).classes(
+                            'text-sm font-medium text-secondary-app'
+                        )
+
+                        ui.label(value).classes(
+                            f'text-base font-bold mt-2 {color}'
+                        )
+
+
+def _period_date_label(value):
+
+    if value is None:
+        return 'Date unavailable'
+
+    if hasattr(value, 'strftime'):
+        return value.strftime('%b %d, %Y')
+
+    try:
+        return date.fromisoformat(str(value)[:10]).strftime('%b %d, %Y')
+
+    except ValueError:
+        return str(value)
+
+
+# ==========================================================
 
 # CATEGORY ANALYSIS
 
@@ -366,6 +737,245 @@ def _category_section(
                             'text-secondary-app'
                         )
 
+
+# ==========================================================
+# FINANCIAL PERIOD CATEGORY CHART
+# ==========================================================
+
+def _period_category_chart(period_analysis):
+
+    categories = period_analysis.get(
+        'expenses_by_category',
+        {},
+    )
+
+    with ui.column().classes('w-full gap-3'):
+
+        section_title(
+            'Period Spending Breakdown',
+            'How your expenses are distributed across categories',
+        )
+
+        if not categories:
+
+            _empty_state(
+                'No expense data available for this financial period.',
+                'pie_chart',
+            )
+
+            return
+
+        items = sorted(
+            categories.items(),
+            key=lambda item: _to_float(item[1]),
+            reverse=True,
+        )
+
+        with app_card(
+            title='Expense Distribution',
+            subtitle='Spending by category',
+            icon='donut_large',
+        ):
+
+            ui.echart({
+                'color': [
+                    '#6366F1',
+                    '#06B6D4',
+                    '#F59E0B',
+                    '#10B981',
+                    '#EC4899',
+                    '#8B5CF6',
+                    '#F97316',
+                    '#64748B',
+                ],
+                'tooltip': {
+                    'trigger': 'item',
+                    'formatter': '{b}: ${c} ({d}%)',
+                },
+                'legend': {
+                    'orient': 'horizontal',
+                    'bottom': 0,
+                },
+                'series': [
+                    {
+                        'name': 'Expenses',
+                        'type': 'pie',
+                        'radius': ['42%', '70%'],
+                        'center': ['50%', '43%'],
+                        'avoidLabelOverlap': True,
+                        'itemStyle': {
+                            'borderRadius': 8,
+                            'borderColor': '#ffffff',
+                            'borderWidth': 3,
+                        },
+                        'label': {
+                            'show': True,
+                            'formatter': '{b}\n{d}%',
+                        },
+                        'data': [
+                            {
+                                'name': str(category),
+                                'value': _to_float(amount),
+                            }
+                            for category, amount in items
+                            if _to_float(amount) > 0
+                        ],
+                    },
+                ],
+            }).classes('w-full h-96')
+
+            ui.separator()
+
+            total = sum(
+                _to_float(amount)
+                for _, amount in items
+            )
+
+            for category, amount in items:
+
+                amount = _to_float(amount)
+
+                percentage = (
+                    amount / total * 100
+                    if total > 0
+                    else 0
+                )
+
+                with ui.row().classes(
+                    'w-full items-center justify-between gap-3'
+                ):
+
+                    ui.label(str(category)).classes(
+                        'text-sm font-medium text-primary-app'
+                    )
+
+                    with ui.row().classes(
+                        'items-center gap-3'
+                    ):
+
+                        ui.label(
+                            f'{percentage:.1f}%'
+                        ).classes(
+                            'text-xs text-secondary-app'
+                        )
+
+                        ui.label(
+                            _money(amount)
+                        ).classes(
+                            'text-sm font-semibold text-primary-app'
+                        )
+
+
+# ==========================================================
+# FINANCIAL PERIOD DAILY ACTIVITY CHART
+# ==========================================================
+
+def _period_daily_activity_chart(period_analysis):
+
+    daily_expenses = period_analysis.get(
+        'daily_expenses',
+        {},
+    )
+
+    daily_income = period_analysis.get(
+        'daily_income',
+        {},
+    )
+
+    with ui.column().classes('w-full gap-3'):
+
+        section_title(
+            'Daily Financial Activity',
+            'Income and expenses recorded during the selected financial period',
+        )
+
+        if not daily_expenses and not daily_income:
+
+            _empty_state(
+                'No daily financial activity available for this period.',
+                'show_chart',
+            )
+
+            return
+
+        all_dates = sorted(
+            set(daily_expenses) | set(daily_income)
+        )
+
+        income_values = [
+            _to_float(daily_income.get(day, 0))
+            for day in all_dates
+        ]
+
+        expense_values = [
+            _to_float(daily_expenses.get(day, 0))
+            for day in all_dates
+        ]
+
+        labels = [
+            date.fromisoformat(str(day)[:10]).strftime('%b %d')
+            for day in all_dates
+        ]
+
+        with app_card(
+            title='Daily Income vs Expenses',
+            subtitle='Daily comparison across the selected financial period',
+            icon='monitoring',
+        ):
+
+            ui.echart({
+                'color': [
+                    '#10B981',
+                    '#F97316',
+                ],
+                'tooltip': {
+                    'trigger': 'axis',
+                },
+                'legend': {
+                    'data': [
+                        'Income',
+                        'Expenses',
+                    ],
+                },
+                'grid': {
+                    'left': '3%',
+                    'right': '4%',
+                    'bottom': '12%',
+                    'containLabel': True,
+                },
+                'xAxis': {
+                    'type': 'category',
+                    'data': labels,
+                    'axisLabel': {
+                        'rotate': 35,
+                    },
+                },
+                'yAxis': {
+                    'type': 'value',
+                },
+                'series': [
+                    {
+                        'name': 'Income',
+                        'type': 'line',
+                        'smooth': True,
+                        'symbolSize': 8,
+                        'data': income_values,
+                        'areaStyle': {
+                            'opacity': 0.12,
+                        },
+                    },
+                    {
+                        'name': 'Expenses',
+                        'type': 'line',
+                        'smooth': True,
+                        'symbolSize': 8,
+                        'data': expense_values,
+                        'areaStyle': {
+                            'opacity': 0.12,
+                        },
+                    },
+                ],
+            }).classes('w-full h-96')
 
 # ==========================================================
 
@@ -463,19 +1073,20 @@ def _monthly_section(monthly_data):
                             'text-primary-app'
                         )
 
-
 # ==========================================================
 
 # BUDGET ANALYSIS
 
 # ==========================================================
 
-def _budget_section(budget_status):
 
+def _budget_section(
+    budget_status,
+    missing_month_count=0,
+):
 
     with ui.column().classes(
-        'w-full '
-        'gap-3'
+        'w-full gap-3'
     ):
 
         section_title(
@@ -483,51 +1094,75 @@ def _budget_section(budget_status):
             'Budget usage by month and category',
         )
 
+        missing_month_count = int(
+            _to_float(missing_month_count)
+        )
+
+        if missing_month_count > 0:
+
+            with ui.element('div').classes(
+                'w-full rounded-xl p-4 '
+                'border border-amber-300 '
+                'bg-amber-50 dark:bg-amber-950'
+            ):
+
+                with ui.row().classes(
+                    'items-center gap-3'
+                ):
+
+                    ui.icon(
+                        'warning_amber'
+                    ).classes(
+                        'text-amber-600 text-2xl'
+                    )
+
+                    with ui.column().classes('gap-1'):
+
+                        ui.label(
+                            'Budgets Missing a Month'
+                        ).classes(
+                            'font-semibold text-amber-800 '
+                            'dark:text-amber-200'
+                        )
+
+                        ui.label(
+                            f'{missing_month_count} budget record(s) '
+                            'have no month assigned. '
+                            'They are excluded from month-specific analysis.'
+                        ).classes(
+                            'text-sm text-amber-800 '
+                            'dark:text-amber-200'
+                        )
+
         if not budget_status:
 
             _empty_state(
-                'No budgets have been configured yet.',
+                'No budgets have been configured for the selected calendar month.',
                 'account_balance_wallet',
             )
 
             return
 
         with ui.element('div').classes(
-            'grid '
-            'grid-cols-1 '
-            'xl:grid-cols-2 '
-            'gap-4 '
-            'w-full'
+            'grid grid-cols-1 xl:grid-cols-2 gap-4 w-full'
         ):
 
             for budget in budget_status:
 
                 limit = _to_float(
-                    budget.get(
-                        'Limit',
-                        0,
-                    )
+                    budget.get('Limit', 0)
                 )
 
                 spent = _to_float(
-                    budget.get(
-                        'Spent',
-                        0,
-                    )
+                    budget.get('Spent', 0)
                 )
 
                 remaining = _to_float(
-                    budget.get(
-                        'Remaining',
-                        limit - spent,
-                    )
+                    budget.get('Remaining', limit - spent)
                 )
 
                 percentage = _to_float(
-                    budget.get(
-                        'Percentage',
-                        0,
-                    )
+                    budget.get('Percentage', 0)
                 )
 
                 status = budget.get(
@@ -535,16 +1170,11 @@ def _budget_section(budget_status):
                     'Unknown',
                 )
 
-                variant = _budget_variant(
-                    status
-                )
+                variant = _budget_variant(status)
 
                 with app_card(
                     title=str(
-                        budget.get(
-                            'Category',
-                            'Budget',
-                        )
+                        budget.get('Category', 'Budget')
                     ),
                     subtitle=_format_month(
                         budget.get('Month')
@@ -553,23 +1183,17 @@ def _budget_section(budget_status):
                 ):
 
                     with ui.column().classes(
-                        'w-full '
-                        'gap-3'
+                        'w-full gap-3'
                     ):
 
                         with ui.row().classes(
-                            'w-full '
-                            'items-center '
-                            'justify-between '
-                            'gap-3'
+                            'w-full items-center justify-between gap-3'
                         ):
 
                             ui.label(
                                 _money(spent)
                             ).classes(
-                                'text-xl '
-                                'font-bold '
-                                'text-primary-app'
+                                'text-xl font-bold text-primary-app'
                             )
 
                             badge(
@@ -580,23 +1204,15 @@ def _budget_section(budget_status):
                         ui.linear_progress(
                             value=max(
                                 0,
-                                min(
-                                    percentage / 100,
-                                    1,
-                                ),
+                                min(percentage / 100, 1),
                             )
                         ).props(
                             'rounded'
-                        ).classes(
-                            'w-full'
-                        )
+                        ).classes('w-full')
 
                         with ui.row().classes(
-                            'w-full '
-                            'justify-between '
-                            'gap-3 '
-                            'text-xs '
-                            'text-secondary-app'
+                            'w-full justify-between gap-3 '
+                            'text-xs text-secondary-app'
                         ):
 
                             ui.label(
