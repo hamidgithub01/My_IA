@@ -1,6 +1,7 @@
 
 import joblib
 import json
+import shutil
 import os
 import re
 from datetime import datetime, timezone
@@ -1111,6 +1112,58 @@ def activate_registered_model(
             ],
     }
 
+def delete_registered_model(
+    target_name,
+    version,
+    registry_dir=None,
+):
+    """
+    Delete a registered model version.
+
+    The currently active version cannot be deleted.
+    """
+
+    registry_dir = _registry_path(registry_dir)
+
+    target_name = _validate_string(
+        target_name,
+        'target_name',
+    )
+
+    version = _validate_version(version)
+
+    active_version = get_active_model_version(
+        target_name,
+        registry_dir,
+    )
+
+    if active_version == version:
+        return {
+            'status': 'active_version_protected',
+            'deleted': False,
+            'version': version,
+        }
+
+    version_dir = _version_directory(
+        registry_dir,
+        target_name,
+        version,
+    )
+
+    if not os.path.isdir(version_dir):
+        return {
+            'status': REGISTRY_NOT_FOUND,
+            'deleted': False,
+            'version': version,
+        }
+
+    shutil.rmtree(version_dir)
+
+    return {
+        'status': REGISTRY_VALID,
+        'deleted': True,
+        'version': version,
+    }
 
 # ==========================================================
 # GET ACTIVE MODEL VERSION

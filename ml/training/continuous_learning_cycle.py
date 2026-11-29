@@ -1,6 +1,7 @@
 # ==========================================================
 # CONTINUOUS LEARNING CYCLE
 # ==========================================================
+import os
 
 from ml.training.continuous_learning import (
     CONTINUOUS_LEARNING_VALID,
@@ -28,6 +29,7 @@ from ml.models.registry import (
     save_registered_model,
     activate_registered_model,
     get_active_model_version,
+    delete_registered_model,
 )
 
 
@@ -219,15 +221,15 @@ def _next_model_version(
 # BUILD CANDIDATE METADATA
 # ==========================================================
 
+
 def _build_candidate_metadata(
     training_result,
     candidate_version,
+    evaluation_result=None,
 ):
     """
-    Build registry metadata directly from the real
-    training result.
-
-    No model configuration is recreated manually here.
+    Build registry metadata from the training result
+    and its corresponding candidate evaluation.
     """
 
     required_fields = [
@@ -252,40 +254,99 @@ def _build_candidate_metadata(
             f'fields: {missing_fields}'
         )
 
+    evaluation_metadata = {
+        'status': 'not_evaluated',
+        'evaluation_valid': False,
+        'metrics': None,
+        'sample_count': 0,
+        'evaluated_at': None,
+    }
+
+    if isinstance(evaluation_result, dict):
+
+        evaluation_metadata.update({
+
+            'status':
+                evaluation_result.get(
+                    'evaluation_status',
+                    evaluation_result.get(
+                        'status',
+                        'unknown',
+                    ),
+                ),
+
+            'evaluation_valid':
+                evaluation_result.get(
+                    'evaluation_valid',
+                    False,
+                ),
+
+            'metrics':
+                evaluation_result.get(
+                    'metrics'
+                ),
+
+            'sample_count':
+                evaluation_result.get(
+                    'actual_test_rows',
+                    evaluation_result.get(
+                        'testing_rows',
+                        evaluation_result.get(
+                            'sample_count',
+                            0,
+                        ),
+                    ),
+                ),
+        })
+
+        if (
+            evaluation_metadata['evaluation_valid'] is True
+            and isinstance(
+                evaluation_metadata['metrics'],
+                dict,
+            )
+            and evaluation_metadata['metrics']
+            and evaluation_metadata['sample_count'] > 0
+        ):
+
+            from datetime import datetime, timezone
+
+            evaluation_metadata['evaluated_at'] = (
+                datetime.now(
+                    timezone.utc
+                ).isoformat()
+            )
+
+        else:
+
+            evaluation_metadata['evaluation_valid'] = False
+            evaluation_metadata['evaluated_at'] = None
+
     return {
 
         'target_name':
-            training_result[
-                'target_name'
-            ],
+            training_result['target_name'],
 
         'target_task':
-            training_result[
-                'target_task'
-            ],
+            training_result['target_task'],
 
         'target_type':
-            training_result[
-                'target_type'
-            ],
+            training_result['target_type'],
 
         'model_type':
-            training_result[
-                'model_type'
-            ],
+            training_result['model_type'],
 
         'algorithm':
-            training_result[
-                'algorithm'
-            ],
+            training_result['algorithm'],
 
         'feature_names':
-            training_result[
-                'feature_names'
-            ],
+            training_result['feature_names'],
 
         'version':
             candidate_version,
+
+        'evaluation':
+            evaluation_metadata,
     }
 
 
@@ -448,6 +509,7 @@ def run_continuous_learning_training_cycle(
     candidate_metadata = _build_candidate_metadata(
         training_result=training_result,
         candidate_version=candidate_model_version,
+        evaluation_result=candidate_result,
     )
 
     # ======================================================
@@ -492,6 +554,7 @@ def execute_continuous_learning_cycle(
     minimum_improvement=0.0,
     minimum_sample_count=1,
     current_model_version=None,
+    delete_current_model_after_activation=False,
     registry_dir=None,
 ):
     """
@@ -857,6 +920,43 @@ def execute_continuous_learning_cycle(
         }
 
     # ======================================================
+    # 6.1 DELETE UNEVALUABLE PREVIOUS MODEL
+    # ======================================================
+
+    old_model_deletion = None
+
+    if (
+        delete_current_model_after_activation
+        and current_model_version
+        and current_model_version != candidate_model_version
+        and active_version == candidate_model_version
+    ):
+
+        try:
+            old_model_deletion = delete_registered_model(
+                target_name=target_name,
+                version=current_model_version,
+                registry_dir=registry_dir,
+            )
+
+            if not old_model_deletion.get('deleted'):
+                old_model_deletion = {
+                    **old_model_deletion,
+                    'deleted': False,
+                    'reason': old_model_deletion.get(
+                        'reason',
+                        old_model_deletion.get('status'),
+                    ),
+                }
+
+        except Exception as exc:
+            old_model_deletion = {
+                'deleted': False,
+                'version': current_model_version,
+                'reason': str(exc),
+            }
+
+    # ======================================================
     # 7. SUCCESS
     # ======================================================
 
@@ -898,6 +998,9 @@ def execute_continuous_learning_cycle(
 
         'activation_result':
             activation_result,
+
+        'old_model_deletion':
+            old_model_deletion,
 
         'learning_decision':
             decision,
@@ -1146,6 +1249,337 @@ if __name__ == '__main__':
     assert result[
         'activation_result'
     ] is not None
+
+
+    # ======================================================
+    # TEST: INVALID CANDIDATE MUST NOT REPLACE ACTIVE MODEL
+    # ======================================================
+
+    invalid_candidate_model = LinearRegression()
+
+    invalid_candidate_model.fit(
+        [
+            [1.0, 2.0],
+            [2.0, 3.0],
+            [3.0, 4.0],
+        ],
+        [
+            3.0,
+            5.0,
+            7.0,
+        ],
+    )
+
+    invalid_candidate_metadata = {
+
+        'target_name':
+            target_name,
+
+        'target_task':
+            'regression',
+
+        'target_type':
+            'numeric',
+
+        'model_type':
+            'regression',
+
+        'algorithm':
+            'LinearRegression',
+
+        'feature_names':
+            feature_names,
+
+        'version':
+            'v3.0.0',
+    }
+
+    invalid_candidate_result = {
+
+        'status':
+            CONTINUOUS_LEARNING_REJECTED,
+
+        'evaluation_valid':
+            False,
+
+        'evaluation_status':
+            CONTINUOUS_LEARNING_REJECTED,
+
+        'mae':
+            None,
+
+        'sample_count':
+            0,
+    }
+
+    invalid_result = execute_continuous_learning_cycle(
+
+        current_result=current_result,
+
+        candidate_result=invalid_candidate_result,
+
+        candidate_model=invalid_candidate_model,
+
+        candidate_metadata=invalid_candidate_metadata,
+
+        primary_metric='mae',
+
+        direction=IMPROVEMENT_MINIMIZE,
+
+        minimum_improvement=1.0,
+
+        minimum_sample_count=10,
+
+        current_model_version='v2.0.0',
+
+        registry_dir=registry_dir,
+    )
+
+    print()
+    print(
+        '========== INVALID CANDIDATE RESULT =========='
+    )
+
+    print(
+        invalid_result
+    )
+
+    assert invalid_result[
+        'saved'
+    ] is False
+
+    assert invalid_result[
+        'activated'
+    ] is False
+
+    assert invalid_result[
+        'decision'
+    ] == CANDIDATE_REJECTED
+
+    assert invalid_result[
+        'save_result'
+    ] is None
+
+    assert invalid_result[
+        'activation_result'
+    ] is None
+
+    assert get_active_model_version(
+        target_name,
+        registry_dir,
+    ) == 'v2.0.0'
+
+    assert not os.path.exists(
+        os.path.join(
+            registry_dir,
+            target_name,
+            'v3.0.0',
+        )
+    )
+
+    print()
+    print(
+        'INVALID CANDIDATE TEST PASSED'
+    )
+
+    # ======================================================
+    # TEST: REPLACE AND DELETE UNEVALUABLE ACTIVE MODEL
+    # ======================================================
+
+    recovery_metadata = dict(
+        candidate_metadata
+    )
+
+    recovery_metadata['version'] = 'v4.0.0'
+
+    unevaluable_current_result = {
+        'evaluation_valid': False,
+        'evaluation_status': 'active_model_evaluation_unavailable',
+    }
+
+    recovery_result = execute_continuous_learning_cycle(
+
+        current_result=unevaluable_current_result,
+
+        candidate_result=candidate_result,
+
+        candidate_model=candidate_model,
+
+        candidate_metadata=recovery_metadata,
+
+        primary_metric='mae',
+
+        direction=IMPROVEMENT_MINIMIZE,
+
+        minimum_improvement=1.0,
+
+        minimum_sample_count=10,
+
+        current_model_version='v2.0.0',
+
+        delete_current_model_after_activation=True,
+
+        registry_dir=registry_dir,
+    )
+
+    print()
+    print(
+        '========== RECOVERY RESULT =========='
+    )
+
+    print(
+        recovery_result
+    )
+
+    assert recovery_result['saved'] is True
+    assert recovery_result['activated'] is True
+    assert recovery_result['active_version'] == 'v4.0.0'
+
+    assert recovery_result['old_model_deletion'] is not None
+    assert recovery_result['old_model_deletion']['deleted'] is True
+
+    assert get_active_model_version(
+        target_name,
+        registry_dir,
+    ) == 'v4.0.0'
+
+    assert not os.path.exists(
+        os.path.join(
+            registry_dir,
+            target_name,
+            'v2.0.0',
+        )
+    )
+
+    print()
+
+    print(
+        'UNEVALUABLE ACTIVE MODEL RECOVERY TEST PASSED'
+    )
+
+    # ======================================================
+    # TEST: BOTH MODELS UNEVALUABLE
+    # ======================================================
+
+    both_unevaluable_metadata = dict(
+        recovery_metadata
+    )
+
+    both_unevaluable_metadata['version'] = 'v5.0.0'
+
+    both_unevaluable_result = execute_continuous_learning_cycle(
+
+        current_result={
+            'evaluation_valid': False,
+            'evaluation_status': 'active_model_evaluation_unavailable',
+        },
+
+        candidate_result={
+            'evaluation_valid': False,
+            'evaluation_status': 'evaluation_unavailable',
+            'sample_count': 0,
+        },
+
+        candidate_model=candidate_model,
+
+        candidate_metadata=both_unevaluable_metadata,
+
+        primary_metric='mae',
+
+        direction=IMPROVEMENT_MINIMIZE,
+
+        minimum_improvement=1.0,
+
+        minimum_sample_count=10,
+
+        current_model_version='v4.0.0',
+
+        delete_current_model_after_activation=False,
+
+        registry_dir=registry_dir,
+    )
+
+    print()
+    print('========== BOTH UNEVALUABLE RESULT ==========')
+    print(both_unevaluable_result)
+
+    assert both_unevaluable_result['saved'] is True
+    assert both_unevaluable_result['activated'] is True
+    assert both_unevaluable_result['active_version'] == 'v5.0.0'
+    assert both_unevaluable_result['old_model_deletion'] is None
+
+    assert get_active_model_version(
+        target_name,
+        registry_dir,
+    ) == 'v5.0.0'
+
+    assert os.path.exists(
+        os.path.join(
+            registry_dir,
+            target_name,
+            'v4.0.0',
+        )
+    )
+
+    print()
+    print('BOTH UNEVALUABLE MODELS TEST PASSED')
+
+
+    # ======================================================
+    # TEST: FIRST MODEL BOOTSTRAP WITHOUT EVALUATION
+    # ======================================================
+
+    bootstrap_target = 'Target_Bootstrap_Test'
+
+    bootstrap_metadata = dict(
+        candidate_metadata
+    )
+
+    bootstrap_metadata['target_name'] = bootstrap_target
+    bootstrap_metadata['version'] = 'v1.0.0'
+
+    bootstrap_result = execute_continuous_learning_cycle(
+
+        current_result=None,
+
+        candidate_result={
+            'evaluation_valid': False,
+            'evaluation_status': 'evaluation_unavailable',
+            'sample_count': 0,
+        },
+
+        candidate_model=candidate_model,
+
+        candidate_metadata=bootstrap_metadata,
+
+        primary_metric='mae',
+
+        direction=IMPROVEMENT_MINIMIZE,
+
+        minimum_improvement=1.0,
+
+        minimum_sample_count=10,
+
+        current_model_version=None,
+
+        registry_dir=registry_dir,
+    )
+
+    print()
+    print('========== BOOTSTRAP RESULT ==========')
+    print(bootstrap_result)
+
+    assert bootstrap_result['saved'] is True
+    assert bootstrap_result['activated'] is True
+    assert bootstrap_result['active_version'] == 'v1.0.0'
+
+    assert get_active_model_version(
+        bootstrap_target,
+        registry_dir,
+    ) == 'v1.0.0'
+
+    print()
+    print('FIRST MODEL BOOTSTRAP TEST PASSED')
 
     print()
     print(

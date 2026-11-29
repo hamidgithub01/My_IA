@@ -575,9 +575,23 @@ def _build_target_summaries(version_records):
             ) == 'unknown'
         )
 
+        version_numbers = []
+
+        for version in versions:
+            version_name = version.get('version')
+
+            if version_name is not None:
+                version_numbers.append(str(version_name))
+
         target['latest_version'] = (
-            versions[-1]['version']
-            if versions
+            max(
+                version_numbers,
+                key=lambda value: tuple(
+                    int(part)
+                    for part in value.lstrip('v').split('.')
+                ),
+            )
+            if version_numbers
             else None
         )
 

@@ -154,7 +154,10 @@ def create_financial_targets_daily(
 
     previous_rows = previous_rows or []
 
-    if not future_row:
+    if (
+        not future_row
+        or future_row.get('Has_Day_Record') is not True
+    ):
         return _empty_targets(
             horizon_name
         )
@@ -231,7 +234,13 @@ def create_financial_targets_period(
 
     previous_rows = previous_rows or []
 
-    if not future_rows:
+    if (
+        not future_rows
+        or any(
+            row.get('Has_Day_Record') is not True
+            for row in future_rows
+        )
+    ):
         return _empty_targets(horizon_name)
 
     expense_total = 0.0

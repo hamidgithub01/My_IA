@@ -1743,6 +1743,152 @@ def add_prediction_feedback(
         cursor.close()
         connection.close()
 
+def save_forecast_prediction(
+    prediction_date,
+    target_name,
+    predicted_value,
+    model_name,
+    model_version,
+    forecast_origin_date,
+    forecast_horizon_days,
+):
+    connection = get_connection()
+    try:
+        cursor = connection.cursor()
+        cursor.execute("""
+            INSERT INTO prediction_feedback (
+                Prediction_Date,
+                Target_Name,
+                Predicted_Value,
+                Actual_Value,
+                Model_Name,
+                Model_Version,
+                Forecast_Origin_Date,
+                Forecast_Horizon_Days
+            )
+            SELECT %s, %s, %s, NULL, %s, %s, %s, %s
+            WHERE NOT EXISTS (
+                SELECT 1
+                FROM prediction_feedback
+                WHERE Prediction_Date = %s
+                  AND Target_Name = %s
+                  AND Model_Version = %s
+                  AND Forecast_Origin_Date = %s
+                  AND Forecast_Horizon_Days = %s
+            )
+        """, (
+            prediction_date,
+            target_name,
+            predicted_value,
+            model_name,
+            model_version,
+            forecast_origin_date,
+            forecast_horizon_days,
+            prediction_date,
+            target_name,
+            model_version,
+            forecast_origin_date,
+            forecast_horizon_days,
+        ))
+        connection.commit()
+    finally:
+        cursor.close()
+        connection.close()
+
+
+def update_prediction_feedback_actual(
+    feedback_id,
+    actual_value,
+):
+    connection = get_connection()
+    cursor = connection.cursor(dictionary=True)
+
+    try:
+        cursor.execute("""
+            SELECT Predicted_Value
+            FROM prediction_feedback
+            WHERE Feedback_ID = %s
+              AND Actual_Value IS NULL
+        """, (feedback_id,))
+
+        record = cursor.fetchone()
+
+        if record is None:
+            return False
+
+        predicted = float(record['Predicted_Value'])
+        actual = float(actual_value)
+        error = actual - predicted
+
+        error_percentage = (
+            abs(error) / abs(actual) * 100
+            if actual != 0 else None
+        )
+
+        cursor.execute("""
+            UPDATE prediction_feedback
+            SET Actual_Value = %s,
+                Error_Value = %s,
+                Error_Percentage = %s
+            WHERE Feedback_ID = %s
+              AND Actual_Value IS NULL
+        """, (
+            actual,
+            error,
+            error_percentage,
+            feedback_id,
+        ))
+
+        connection.commit()
+        return cursor.rowcount == 1
+
+    finally:
+        cursor.close()
+        connection.close()
+
+
+def get_evaluated_forecast_feedback(
+    target_name,
+    model_version,
+    forecast_horizon_days,
+):
+    connection = get_connection()
+    cursor = connection.cursor(dictionary=True)
+
+    try:
+        cursor.execute("""
+            SELECT
+                Feedback_ID,
+                Prediction_Date,
+                Forecast_Origin_Date,
+                Forecast_Horizon_Days,
+                Target_Name,
+                Predicted_Value,
+                Actual_Value,
+                Error_Value,
+                Error_Percentage,
+                Model_Name,
+                Model_Version
+            FROM prediction_feedback
+            WHERE Target_Name = %s
+              AND Model_Version = %s
+              AND Forecast_Horizon_Days = %s
+              AND Actual_Value IS NOT NULL
+              AND Forecast_Origin_Date IS NOT NULL
+            ORDER BY Prediction_Date ASC
+        """, (
+            target_name,
+            model_version,
+            forecast_horizon_days,
+        ))
+
+        return cursor.fetchall()
+
+    finally:
+        cursor.close()
+        connection.close()
+
+
 def delete_prediction_feedback(feedback_id):
     connection = get_connection()
     try:

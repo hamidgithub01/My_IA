@@ -11,6 +11,7 @@ STATUS_LABELS = {
     'rejected': 'Rejected',
     'insufficient_data': 'Insufficient data',
     'failed': 'Failed',
+    'activated_unevaluated': 'Activated · not evaluated',
 }
 
 
@@ -67,6 +68,9 @@ def training_page():
                 {'name': 'metric', 'label': 'Primary metric', 'field': 'metric'},
                 {'name': 'version', 'label': 'Candidate version', 'field': 'version'},
                 {'name': 'reason', 'label': 'Details', 'field': 'reason', 'align': 'left'},
+                {'name': 'previous_version', 'label': 'Previous version', 'field': 'previous_version'},
+                {'name': 'active_version', 'label': 'Active version', 'field': 'active_version'},
+                {'name': 'cleanup', 'label': 'Previous model cleanup', 'field': 'cleanup'},
             ],
             rows=[],
             row_key='target_name',
@@ -79,12 +83,36 @@ def training_page():
             metrics = item.get('metrics') or {}
             metric_name = item.get('primary_metric')
             metric_value = metrics.get(metric_name) if metric_name else None
+
+            deletion = item.get('old_model_deletion')
+
+            if deletion is None:
+                cleanup = 'Not applicable'
+            elif deletion.get('deleted'):
+                cleanup = f"Deleted {deletion.get('version', '')}"
+            else:
+                cleanup = (
+                    'Not deleted: '
+                    + str(deletion.get('reason') or deletion.get('status') or 'Unknown')
+                )
+
+            display_status = item.get('status')
+
+            if item.get('decision') == 'activated_unevaluated':
+                display_status = 'activated_unevaluated'
+
             rows.append({
                 'target_name': item.get('target_name'),
-                'status': STATUS_LABELS.get(item.get('status'), item.get('status', '—')),
+                'status': STATUS_LABELS.get(
+                    display_status,
+                    display_status or '—',
+                ),
                 'rows': f"{item.get('training_rows', '—')} / {item.get('test_rows', '—')}",
                 'metric': f'{metric_name}: {metric_value:.4f}' if isinstance(metric_value, (int, float)) else '—',
                 'version': item.get('candidate_model_version') or '—',
+                'previous_version': item.get('current_model_version') or '—',
+                'active_version': item.get('active_model_version') or '—',
+                'cleanup': cleanup,
                 'reason': item.get('reason') or '',
             })
         results_table.rows = rows

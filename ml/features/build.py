@@ -324,14 +324,22 @@ def build_training_dataset():
         # been constructed.
         # --------------------------------------------------
 
-        features[
-            'Target_Expense_Total'
-        ] = float(
-            target_row.get(
-                'Expense_Total'
+        if target_row.get('Has_Day_Record') is True:
+
+            features[
+                'Target_Expense_Total'
+            ] = float(
+                target_row.get(
+                    'Expense_Total'
+                )
+                or 0.0
             )
-            or 0.0
-        )
+
+        else:
+
+                features[
+                    'Target_Expense_Total'
+                ] = float('nan')
 
         dataset.append(
             features

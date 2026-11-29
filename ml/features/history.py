@@ -351,15 +351,22 @@ def create_history_features(
         # FINANCIAL
         # ==================================================
 
-        previous_expense = _float(
-            previous_day,
-            'Expense_Total',
-        )
+        if previous_day.get('Has_Day_Record') is True:
 
-        previous_income = _float(
-            previous_day,
-            'Income_Total',
-        )
+            previous_expense = _float(
+                previous_day,
+                'Expense_Total',
+            )
+
+            previous_income = _float(
+                previous_day,
+                'Income_Total',
+            )
+
+        else:
+
+            previous_expense = float('nan')
+            previous_income = float('nan')
 
         features.update({
 

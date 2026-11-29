@@ -2,24 +2,36 @@
 
 from datetime import datetime, timezone
 from copy import copy
-
+from ml.models.registry import (
+    REGISTRY_VALID,
+    load_active_model,
+    get_active_model_version,
+    get_latest_model_version,
+)
 from ml.targets.build import get_target_names
 from ml.targets.registry import get_target_task
 from ml.training.train import train_target_model
 from ml.evaluation.evaluate import evaluate_model
-from ml.models.registry import (
-    REGISTRY_VALID,
-    load_active_model,
-    get_latest_model_version,
-)
+
 from ml.training.continuous_learning_cycle import (
     _next_model_version,
     _build_candidate_metadata,
     execute_continuous_learning_cycle,
 )
 
-MINIMUM_TEST_SAMPLES_FOR_ACTIVATION = 10
 
+def _is_expected_insufficient_data_error(exc):
+    message = str(exc).lower()
+
+    expected_patterns = (
+        'does not contain enough distinct classes for classification',
+        'this solver needs samples of at least 2 classes',
+        'only one class',
+        'classification metrics require at least two distinct classes in y_true',
+        'insufficient_training_variation',
+    )
+
+    return any(pattern in message for pattern in expected_patterns)
 
 def _metric_policy(task):
     if task == 'regression':
@@ -64,17 +76,37 @@ def _process_target(target_name):
     task = get_target_task(target_name)
     primary_metric, direction = _metric_policy(task)
 
-    training_result = train_target_model(target_name)
     try:
-        candidate_evaluation = evaluate_model(training_result=training_result)
+        training_result = train_target_model(target_name)
     except ValueError as exc:
+        if not _is_expected_insufficient_data_error(exc):
+            raise
+
         return {
-            'target_name': target_name, 'task': task,
-            'training_rows': training_result.get('training_rows', 0),
-            'test_rows': training_result.get('test_rows', 0),
-            'status': 'insufficient_data', 'saved': False, 'activated': False,
-            'reason': f'Evaluation unavailable: {exc}',
+            'target_name': target_name,
+            'task': task,
+            'training_rows': 0,
+            'test_rows': 0,
+            'status': 'insufficient_data',
+            'saved': False,
+            'activated': False,
+            'reason': str(exc),
         }
+    try:
+            candidate_evaluation = evaluate_model(
+                training_result=training_result
+            )
+    except ValueError as exc:
+            if not _is_expected_insufficient_data_error(exc):
+                raise
+
+            candidate_evaluation = {
+                'evaluation_status': 'evaluation_unavailable',
+                'evaluation_valid': False,
+                'metrics': {},
+                'evaluation_error': str(exc),
+            }
+
     sample_count = int(training_result.get('test_rows') or 0)
     candidate_result = _flatten_evaluation(candidate_evaluation, sample_count)
 
@@ -92,43 +124,93 @@ def _process_target(target_name):
         'candidate_model_version': None,
     }
 
-    if not candidate_result['evaluation_valid']:
-        return {**base, 'status': 'insufficient_data',
-                'reason': candidate_evaluation.get('evaluation_status', 'Evaluation unavailable.')}
 
-    if sample_count < MINIMUM_TEST_SAMPLES_FOR_ACTIVATION:
-        return {**base, 'status': 'insufficient_data',
-                'reason': f'Only {sample_count} test observations; at least {MINIMUM_TEST_SAMPLES_FOR_ACTIVATION} are required before activation.'}
+    current_version = get_active_model_version(
+        target_name
+    )
 
-    active = load_active_model(target_name)
-    current_version = active.get('version') if active.get('status') == REGISTRY_VALID else None
+    active = (
+        load_active_model(target_name)
+        if current_version
+        else None
+    )
+
     base['current_model_version'] = current_version
 
     current_result = None
+
     if current_version:
-        metadata = active.get('metadata') or {}
-        active_features = metadata.get('feature_names') or []
-        candidate_features = training_result.get('feature_names') or []
-        if active_features == candidate_features:
-            baseline_training = dict(training_result)
-            baseline_training['model'] = active['model']
-            try:
-                baseline_evaluation = evaluate_model(training_result=baseline_training)
-                current_result = _flatten_evaluation(baseline_evaluation, sample_count)
-            except ValueError:
-                current_result = {'evaluation_valid': False, 'evaluation_status': 'active_model_evaluation_unavailable'}
+
+        if (
+            active
+            and active.get('status') == REGISTRY_VALID
+            and active.get('model') is not None
+        ):
+
+            metadata = active.get('metadata') or {}
+
+            active_features = metadata.get(
+                'feature_names'
+            ) or []
+
+            candidate_features = training_result.get(
+                'feature_names'
+            ) or []
+
+            if active_features == candidate_features:
+
+                baseline_training = dict(
+                    training_result
+                )
+
+                baseline_training['model'] = active['model']
+
+                try:
+                    baseline_evaluation = evaluate_model(
+                        training_result=baseline_training
+                    )
+
+                    current_result = _flatten_evaluation(
+                        baseline_evaluation,
+                        sample_count,
+                    )
+
+                except Exception as exc:
+                    current_result = {
+                        'evaluation_valid': False,
+                        'evaluation_status': 'active_model_evaluation_unavailable',
+                        'evaluation_error': str(exc),
+                    }
+
+            else:
+                current_result = {
+                    'evaluation_valid': False,
+                    'evaluation_status': 'feature_schema_changed',
+                }
+
         else:
-            # Save a candidate for inspection, but never activate it when
-            # its feature schema cannot be compared with the active model.
             current_result = {
                 'evaluation_valid': False,
-                'evaluation_status': 'feature_schema_changed',
+                'evaluation_status': 'active_model_unavailable',
             }
+
+    delete_current_model_after_activation = bool(
+        current_version
+        and not (
+            current_result
+            and current_result.get('evaluation_valid')
+        )
+        and candidate_result.get('evaluation_valid')
+    )
 
     latest_version = get_latest_model_version(target_name)
     candidate_version = _next_model_version(latest_version or current_version)
     base['candidate_model_version'] = candidate_version
-    metadata = _build_candidate_metadata(training_result, candidate_version)
+    metadata = _build_candidate_metadata(
+        training_result=training_result,
+        candidate_version=candidate_version,
+        evaluation_result=candidate_evaluation,
+    )
     
     evaluation_dates_training = candidate_evaluation.get(
         'training_dates'
@@ -231,8 +313,11 @@ def _process_target(target_name):
         primary_metric=primary_metric,
         direction=direction,
         minimum_improvement=0.0,
-        minimum_sample_count=MINIMUM_TEST_SAMPLES_FOR_ACTIVATION,
+        minimum_sample_count=1,
         current_model_version=current_version,
+        delete_current_model_after_activation=(
+            delete_current_model_after_activation
+        ),
     )
 
     decision = result.get('decision')
@@ -241,6 +326,7 @@ def _process_target(target_name):
             'saved_not_activated' if result.get('saved') else 'rejected'
         )
     )
+
     return {
         **base,
         'status': status,
@@ -248,7 +334,13 @@ def _process_target(target_name):
         'activated': bool(result.get('activated')),
         'decision': decision,
         'reason': result.get('reason'),
-        'candidate_model_version': result.get('candidate_model_version', candidate_version),
+        'current_model_version': current_version,
+        'candidate_model_version': result.get(
+            'candidate_model_version',
+            candidate_version,
+        ),
+        'active_model_version': result.get('active_version'),
+        'old_model_deletion': result.get('old_model_deletion'),
     }
 
 

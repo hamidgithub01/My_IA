@@ -1813,6 +1813,8 @@ def build_daily_dataset():
             current_date
         )
 
+        has_day_record = day is not None
+
         if day is None:
 
             day = {
@@ -1851,6 +1853,8 @@ def build_daily_dataset():
             }
 
         row = dict(day)
+
+        row['Has_Day_Record'] = has_day_record
 
         health_record = health_by_date_record.get(
             current_date

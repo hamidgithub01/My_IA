@@ -1,6 +1,9 @@
 
 from datetime import date, timedelta
-
+from frontend.services.prediction_service import (
+    generate_expense_forecast,
+    evaluate_pending_forecasts,
+)
 from nicegui import ui
 
 from frontend.components import (
@@ -102,23 +105,28 @@ def dashboard_page():
 
 def _load_forecast():
     """
-    Load the real 30-day expense forecast.
-
-    Forecast errors are returned to the page instead of
-    breaking the dashboard.
+    Evaluate completed forecasts before loading new forecasts.
     """
 
     try:
-        return generate_expense_forecast(
+        evaluation_result = evaluate_pending_forecasts()
+
+        forecast_result = generate_expense_forecast(
             days=30
         )
+
+        forecast_result['historical_evaluation'] = (
+            evaluation_result
+        )
+
+        return forecast_result
 
     except Exception as exc:
         return {
             'status': 'invalid',
             'forecast': [],
             'error': str(exc),
-        }
+        }  
 
 
 # ==========================================================
@@ -372,15 +380,19 @@ def _forecast_section(
                         'flex-1'
                     )
 
-                    ui.label(
-                        _money(predicted)
-                    ).classes(
-                        'text-sm '
-                        'font-semibold '
-                        'text-primary-app '
-                        'w-24 '
-                        'text-right'
-                    )
+                    with ui.column().classes(
+                        'items-end gap-1 shrink-0'
+                    ):
+
+                        ui.label(
+                            _money(predicted)
+                        ).classes(
+                            'text-sm '
+                            'font-semibold '
+                            'text-primary-app'
+                        )
+
+                        _render_prediction_reliability(row)
 
 
 # ==========================================================
@@ -581,6 +593,7 @@ def _upcoming_predictions(
                     icon='auto_awesome',
                 )
 
+                _render_prediction_reliability(row)
 
 # ==========================================================
 # FORECAST HORIZONS
@@ -785,6 +798,89 @@ def _recommendations_section():
 # ==========================================================
 # HELPERS
 # ==========================================================
+def _render_prediction_reliability(row):
+
+    level = str(
+        row.get(
+            'reliability_level',
+            'unknown',
+        )
+    ).lower()
+
+    sample_count = row.get(
+        'reliability_sample_count',
+        0,
+    )
+
+    relative_error = row.get(
+        'relative_error'
+    )
+
+    reliability_available = row.get(
+        'reliability_available',
+        False,
+    )
+
+    labels = {
+        'excellent': (
+            'Excellent',
+            'text-green-600',
+        ),
+        'good': (
+            'Good',
+            'text-green-600',
+        ),
+        'moderate': (
+            'Moderate',
+            'text-amber-600',
+        ),
+        'low': (
+            'Low',
+            'text-red-600',
+        ),
+        'unknown': (
+            'Not yet evaluated',
+            'text-secondary-app',
+        ),
+    }
+
+    if not reliability_available:
+        level = 'unknown'
+
+    label, color = labels.get(
+        level,
+        labels['unknown'],
+    )
+
+    with ui.column().classes(
+        'gap-1 items-end'
+    ):
+
+        ui.label(label).classes(
+            f'text-xs font-semibold {color}'
+        )
+
+        if reliability_available and relative_error is not None:
+
+            ui.label(
+                f'Average relative error: {relative_error:.1f}%'
+            ).classes(
+                'text-xs text-secondary-app'
+            )
+
+            ui.label(
+                f'Based on {sample_count} evaluated predictions'
+            ).classes(
+                'text-xs text-secondary-app'
+            )
+
+        else:
+
+            ui.label(
+                f'{sample_count}/10 comparable evaluations'
+            ).classes(
+                'text-xs text-secondary-app'
+            )
 
 def _forecast_total(
     forecast,

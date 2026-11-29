@@ -94,7 +94,20 @@ def create_lag_features(row, previous_rows=None):
         historical_row = get_row(days)
 
         if historical_row is None:
+            if field in {
+                'Expense_Total',
+                'Income_Total',
+            }:
+                return float('nan')
+
             return default
+
+        if field in {
+            'Expense_Total',
+            'Income_Total',
+        }:
+            if historical_row.get('Has_Day_Record') is not True:
+                return float('nan')
 
         return float(
             historical_row.get(field) or default

@@ -1,3 +1,6 @@
+from sklearn.pipeline import Pipeline
+from sklearn.impute import SimpleImputer
+
 from ml.models.regression import (
     create_regression_model,
 )
@@ -55,22 +58,21 @@ def get_model_type(
 # MODEL CREATION
 # ==========================================================
 
+
 def create_forecasting_model(
     target_type,
     class_count=None,
 ):
     """
-    Create the appropriate model for a target.
+    Create a complete forecasting pipeline.
 
     Architecture:
 
-        Target
-           ↓
-        Target Type
-           ↓
-        Model Family
-           ↓
-        Specialized Model
+        Input Features
+             ↓
+        SimpleImputer
+             ↓
+        Forecasting Model
     """
 
     model_type = get_model_type(
@@ -80,16 +82,36 @@ def create_forecasting_model(
 
     if model_type == 'regression':
 
-        return create_regression_model()
+        model = create_regression_model()
 
-    if model_type == 'classification':
+    elif model_type == 'classification':
 
-        return create_classification_model()
+        model = create_classification_model()
 
-    if model_type == 'multiclass':
+    elif model_type == 'multiclass':
 
-        return create_multiclass_model()
+        model = create_multiclass_model()
 
-    raise ValueError(
-        f'Unsupported model type: {model_type}'
+    else:
+
+        raise ValueError(
+            f'Unsupported model type: {model_type}'
+        )
+
+    return Pipeline(
+        steps=[
+            (
+                'imputer',
+                SimpleImputer(
+                    strategy='median',
+                    keep_empty_features=True,
+                    add_indicator=True,
+                ),
+            ),
+            (
+                'model',
+                model,
+            ),
+        ]
     )
+

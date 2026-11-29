@@ -64,6 +64,21 @@ def create_rolling_features(row, previous_rows=None):
         if not rows:
             return 0.0
 
+        financial_fields = {
+            'Expense_Total',
+            'Income_Total',
+        }
+
+        if field in financial_fields:
+            rows = [
+                row
+                for row in rows
+                if row.get('Has_Day_Record') is True
+            ]
+
+            if not rows:
+                return float('nan')
+
         values = [
             float(
                 row.get(field) or 0.0
@@ -73,9 +88,19 @@ def create_rolling_features(row, previous_rows=None):
 
         return sum(values) / len(values)
 
+
     def average_balance(rows):
         if not rows:
             return 0.0
+
+        tracked_rows = [
+            row
+            for row in rows
+            if row.get('Has_Day_Record') is True
+        ]
+
+        if not tracked_rows:
+            return float('nan')
 
         values = [
             float(
@@ -85,10 +110,11 @@ def create_rolling_features(row, previous_rows=None):
             float(
                 row.get('Expense_Total') or 0.0
             )
-            for row in rows
+            for row in tracked_rows
         ]
 
         return sum(values) / len(values)
+
 
     rows_3 = rows_in_window(3)
     rows_7 = rows_in_window(7)

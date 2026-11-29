@@ -30,6 +30,10 @@ CANDIDATE_SAVED_NOT_ACTIVATED = (
     'saved_not_activated'
 )
 
+CANDIDATE_ACTIVATED_UNEVALUATED = (
+    'activated_unevaluated'
+)
+
 
 # ==========================================================
 # IMPROVEMENT DIRECTIONS
@@ -472,15 +476,6 @@ def compare_model_results(
         direction
     )
 
-    # ======================================================
-    # 1. INVALID CANDIDATE
-    # ======================================================
-
-    # An invalid candidate means that the candidate itself
-    # cannot be trusted as a trained/evaluable model.
-    #
-    # This is different from insufficient data.
-
     candidate_is_insufficient = (
         _is_evaluation_insufficient(
             candidate_result
@@ -493,38 +488,58 @@ def compare_model_results(
         )
     )
 
+    # ======================================================
+    # 1. INVALID CANDIDATE EVALUATION
+    # ======================================================
+
     if (
         not candidate_is_valid
-        and
-        not candidate_is_insufficient
+        and not candidate_is_insufficient
     ):
 
-        return {
+        current_is_valid = (
+            _is_evaluation_valid(current_result)
+        )
 
-            'status':
-                CONTINUOUS_LEARNING_INVALID,
+        # --------------------------------------------------
+        # A valid current model must be protected.
+        # Do not save an unevaluable candidate.
+        # --------------------------------------------------
 
-            'decision':
-                CANDIDATE_REJECTED,
+        if current_is_valid:
 
-            'reason':
-                (
-                    'Candidate model evaluation is invalid. '
-                    'The candidate should not be saved or '
-                    'activated.'
+            return {
+                'status': CONTINUOUS_LEARNING_REJECTED,
+                'decision': CANDIDATE_REJECTED,
+                'reason': (
+                    'Candidate evaluation is invalid. '
+                    'The current model has a valid evaluation, '
+                    'so the candidate will not be saved or activated.'
                 ),
+                'metric_comparison': None,
+                'candidate_evaluation_valid': False,
+                'save_candidate': False,
+                'activate_candidate': False,
+            }
 
-            'metric_comparison':
-                None,
+        # --------------------------------------------------
+        # No current model, or current model is unevaluable.
+        # Bootstrap or replace the unevaluable model.
+        # --------------------------------------------------
 
-            'candidate_evaluation_valid':
-                False,
-
-            'save_candidate':
-                False,
-
-            'activate_candidate':
-                False,
+        return {
+            'status': CONTINUOUS_LEARNING_INVALID,
+            'decision': CANDIDATE_ACTIVATED_UNEVALUATED,
+            'reason': (
+                'Candidate was trained successfully but could not '
+                'be evaluated. No evaluable current model is '
+                'available, so the candidate will be saved and '
+                'activated without deleting the previous version.'
+            ),
+            'metric_comparison': None,
+            'candidate_evaluation_valid': False,
+            'save_candidate': True,
+            'activate_candidate': True,
         }
 
     # ======================================================
@@ -533,88 +548,49 @@ def compare_model_results(
 
     if candidate_is_insufficient:
 
-        # --------------------------------------------------
-        # No current model
-        # --------------------------------------------------
-        #
-        # There is nothing better to protect.
-        #
-        # The candidate becomes the initial model even though
-        # its quality cannot yet be measured reliably.
-        #
-        # This implements the agreed principle:
-        #
-        #     "A little light is better than darkness."
-        #
+        current_is_valid = (
+            _is_evaluation_valid(current_result)
+        )
 
-        if current_result is None:
+        # --------------------------------------------------
+        # Protect an evaluable current model.
+        # --------------------------------------------------
+
+        if current_is_valid:
 
             return {
-
-                'status':
-                    CONTINUOUS_LEARNING_INSUFFICIENT_DATA,
-
-                'decision':
-                    CANDIDATE_SAVED_NOT_ACTIVATED,
-
-                'reason':
-                    (
-                        'Candidate model was trained successfully, '
-                        'but available data is insufficient for a '
-                        'reliable evaluation. No current model '
-                        'exists, so the candidate will be saved and '
-                        'activated as the initial model.'
-                    ),
-
-                'metric_comparison':
-                    None,
-
-                'candidate_evaluation_valid':
-                    False,
-
-                'save_candidate':
-                    True,
-
-                'activate_candidate':
-                    True,
+                'status': CONTINUOUS_LEARNING_INSUFFICIENT_DATA,
+                'decision': CANDIDATE_REJECTED,
+                'reason': (
+                    'Candidate evaluation has insufficient data. '
+                    'The current model has a valid evaluation, '
+                    'so the candidate will not be saved or activated.'
+                ),
+                'metric_comparison': None,
+                'candidate_evaluation_valid': False,
+                'save_candidate': False,
+                'activate_candidate': False,
             }
 
         # --------------------------------------------------
-        # Current model exists
+        # No evaluable current model.
+        # Activate the candidate but retain the old version.
         # --------------------------------------------------
-        #
-        # Save the candidate for historical purposes, but do
-        # not replace a model whose quality is already known.
-        #
 
         return {
-
-            'status':
-                CONTINUOUS_LEARNING_INSUFFICIENT_DATA,
-
-            'decision':
-                CANDIDATE_SAVED_NOT_ACTIVATED,
-
-            'reason':
-                (
-                    'Candidate model was trained successfully, '
-                    'but available data is insufficient for a '
-                    'reliable comparison. The candidate will be '
-                    'saved to history but will not replace the '
-                    'current model.'
-                ),
-
-            'metric_comparison':
-                None,
-
-            'candidate_evaluation_valid':
-                False,
-
-            'save_candidate':
-                True,
-
-            'activate_candidate':
-                False,
+            'status': CONTINUOUS_LEARNING_INSUFFICIENT_DATA,
+            'decision': CANDIDATE_ACTIVATED_UNEVALUATED,
+            'reason': (
+                'Candidate was trained successfully, but available '
+                'data is insufficient for evaluation. No evaluable '
+                'current model is available, so the candidate will '
+                'be saved and activated. The previous version will '
+                'be retained.'
+            ),
+            'metric_comparison': None,
+            'candidate_evaluation_valid': False,
+            'save_candidate': True,
+            'activate_candidate': True,
         }
 
     # ======================================================
@@ -720,16 +696,19 @@ def compare_model_results(
         return {
 
             'status':
-                CONTINUOUS_LEARNING_REJECTED,
+                CONTINUOUS_LEARNING_VALID,
 
             'decision':
-                CANDIDATE_NOT_EVALUATED,
+                CANDIDATE_ACCEPTED,
 
             'reason':
                 (
-                    'Current model evaluation is not valid. '
-                    'The candidate cannot be reliably compared '
-                    'against the current model.'
+                    'Candidate evaluation is valid, but the '
+                    'current model cannot be evaluated on the '
+                    'same test dataset. The candidate will be '
+                    'saved and activated. The previous version '
+                    'will be deleted after successful activation '
+                    'and registry verification.'
                 ),
 
             'metric_comparison':
@@ -742,9 +721,8 @@ def compare_model_results(
                 True,
 
             'activate_candidate':
-                False,
+                True,
         }
-
     # ======================================================
     # 5. METRIC EXISTENCE
     # ======================================================
@@ -864,7 +842,7 @@ def compare_model_results(
     # ======================================================
 
     if comparison[
-        'meets_minimum_improvement'
+        'improved'
     ]:
 
         return {
@@ -877,9 +855,8 @@ def compare_model_results(
 
             'reason':
                 (
-                    'Candidate model meets the minimum '
-                    'improvement requirement and may replace '
-                    'the current model.'
+                    'Candidate model demonstrates a measurable '
+                    'improvement and may replace the current model.'
                 ),
 
             'primary_metric':
@@ -928,10 +905,9 @@ def compare_model_results(
 
         'reason':
             (
-                'Candidate model is valid but does not meet '
-                'the minimum improvement requirement. It '
-                'will be saved to history but will not '
-                'replace the current model.'
+                'Candidate model is valid but does not improve '
+                'on the current model. It will be saved to '
+                'history but will not replace the current model.'
             ),
 
         'primary_metric':
@@ -1167,6 +1143,7 @@ def summarize_learning_history(
     accepted = 0
     rejected = 0
     saved_not_activated = 0
+    activated_unevaluated = 0
     failed_or_invalid = 0
 
     for result in learning_results:
@@ -1201,6 +1178,10 @@ def summarize_learning_history(
 
             saved_not_activated += 1
 
+        elif decision == CANDIDATE_ACTIVATED_UNEVALUATED:
+
+            activated_unevaluated += 1
+
         else:
 
             failed_or_invalid += 1
@@ -1229,6 +1210,9 @@ def summarize_learning_history(
 
         'saved_not_activated':
             saved_not_activated,
+
+        'activated_unevaluated':
+            activated_unevaluated,
 
         'failed_or_invalid':
             failed_or_invalid,
@@ -1379,11 +1363,11 @@ if __name__ == '__main__':
 
     assert weak_result[
         'decision'
-    ] == CANDIDATE_SAVED_NOT_ACTIVATED
+    ] == CANDIDATE_REJECTED
 
     assert weak_result[
         'save_candidate'
-    ] is True
+    ] is False
 
     assert weak_result[
         'activate_candidate'
@@ -1439,7 +1423,7 @@ if __name__ == '__main__':
 
     assert first_result[
         'decision'
-    ] == CANDIDATE_SAVED_NOT_ACTIVATED
+    ] == CANDIDATE_ACTIVATED_UNEVALUATED
 
     assert first_result[
         'save_candidate'
@@ -1757,6 +1741,48 @@ if __name__ == '__main__':
         'activate_candidate'
     ] is False
 
+
+    # ======================================================
+    # TEST 9
+    # Valid candidate with unevaluable current model
+    # ======================================================
+
+    unavailable_current = {
+        'evaluation_valid': False,
+        'evaluation_status': 'active_model_unavailable',
+    }
+
+    recovery_candidate = {
+        'status': CONTINUOUS_LEARNING_VALID,
+        'evaluation_valid': True,
+        'evaluation_status': CONTINUOUS_LEARNING_VALID,
+        'mae': 90.0,
+        'sample_count': 100,
+    }
+
+    recovery_result = run_continuous_learning_cycle(
+        current_result=unavailable_current,
+        candidate_result=recovery_candidate,
+        primary_metric='mae',
+        direction=IMPROVEMENT_MINIMIZE,
+        minimum_improvement=0.0,
+        minimum_sample_count=1,
+        current_model_version='v1',
+        candidate_model_version='v2',
+    )
+
+    assert recovery_result[
+        'decision'
+    ] == CANDIDATE_ACCEPTED
+
+    assert recovery_result[
+        'save_candidate'
+    ] is True
+
+    assert recovery_result[
+        'activate_candidate'
+    ] is True
+
     # ======================================================
     # TEST 9
     # Metric comparison
@@ -1839,11 +1865,15 @@ if __name__ == '__main__':
 
     assert summary[
         'rejected'
-    ] == 2
+    ] == 3
 
     assert summary[
         'saved_not_activated'
-    ] == 3
+    ] == 1
+
+    assert summary[
+        'activated_unevaluated'
+    ] == 1
 
     print()
     print(

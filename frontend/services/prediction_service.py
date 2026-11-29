@@ -1,7 +1,18 @@
 import math
+from datetime import date, datetime, timedelta
 
-from datetime import date, timedelta
+from database.queries import (
+    save_forecast_prediction,
+    get_all_prediction_feedback,
+    update_prediction_feedback_actual,
+    get_evaluated_forecast_feedback,
+)
 from ml.preparation.preparation import get_prepared_dataset
+
+from ml.prediction.monitoring import (
+    calculate_relative_error,
+    classify_reliability,
+)
 
 from ml.features.build import build_feature_row
 
@@ -103,48 +114,145 @@ def _validate_features(
     return features
 
 
+
 def _validate_numeric_feature(
     value,
     feature_name,
+    allow_nan=False,
 ):
     """
-    Validate one feature value.
+    Validate one numeric feature.
+
+    NaN is accepted only when the registered model
+    contains an imputer.
+
+    Infinity is always rejected.
     """
 
-    if isinstance(
-        value,
-        bool,
-    ):
-
+    if isinstance(value, bool):
         raise ValueError(
             f'Feature "{feature_name}" must be numeric.'
         )
 
     try:
+        numeric_value = float(value)
 
-        numeric_value = float(
-            value
-        )
-
-    except (
-        TypeError,
-        ValueError,
-    ) as exc:
-
+    except (TypeError, ValueError) as exc:
         raise ValueError(
             f'Feature "{feature_name}" must be numeric.'
         ) from exc
 
-    if not math.isfinite(
-        numeric_value
-    ):
+    if math.isnan(numeric_value):
+        if allow_nan:
+            return numeric_value
 
+        raise ValueError(
+            f'Feature "{feature_name}" must be finite.'
+        )
+
+    if not math.isfinite(numeric_value):
         raise ValueError(
             f'Feature "{feature_name}" must be finite.'
         )
 
     return numeric_value
 
+
+def evaluate_pending_forecasts():
+    """
+    Evaluate pending forecasts only when their target dates
+    have valid tracked-day records.
+    """
+
+    target_columns = {
+        'Target_Expense_Total_1D': 'Expense_Total',
+        'Target_Income_Total_1D': 'Income_Total',
+    }
+
+    prepared_data = get_prepared_dataset()
+
+    actuals_by_date = {}
+
+    for row in prepared_data:
+
+        raw_date = row.get('Date')
+
+        if isinstance(raw_date, datetime):
+            row_date = raw_date.date()
+
+        elif isinstance(raw_date, date):
+            row_date = raw_date
+
+        else:
+            continue
+
+        has_day_record = row.get('Has_Day_Record')
+
+        if has_day_record not in (True, 1):
+            continue
+
+        actuals_by_date[row_date] = row
+
+    feedback_records = get_all_prediction_feedback()
+
+    evaluated_count = 0
+
+    for record in feedback_records:
+
+        if record.get('Actual_Value') is not None:
+            continue
+
+        target_name = record.get('Target_Name')
+
+        actual_column = target_columns.get(
+            target_name
+        )
+
+        if actual_column is None:
+            continue
+
+        raw_prediction_date = record.get(
+            'Prediction_Date'
+        )
+
+        if isinstance(raw_prediction_date, datetime):
+            prediction_date = raw_prediction_date.date()
+
+        elif isinstance(raw_prediction_date, date):
+            prediction_date = raw_prediction_date
+
+        else:
+            continue
+
+        if prediction_date > date.today():
+            continue
+
+        actual_row = actuals_by_date.get(
+            prediction_date
+        )
+
+        if actual_row is None:
+            continue
+
+        actual_value = actual_row.get(
+            actual_column
+        )
+
+        if actual_value is None:
+            continue
+
+        updated = update_prediction_feedback_actual(
+            feedback_id=record['Feedback_ID'],
+            actual_value=actual_value,
+        )
+
+        if updated:
+            evaluated_count += 1
+
+    return {
+        'status': 'completed',
+        'evaluated_count': evaluated_count,
+    }
 
 # ==========================================================
 # FEATURE SCHEMA VALIDATION
@@ -280,16 +388,16 @@ def validate_feature_schema(
 # BUILD FEATURE VECTOR
 # ==========================================================
 
+
 def build_feature_vector(
     features,
     feature_names,
+    allow_nan=False,
 ):
     """
     Build the exact feature vector expected by the model.
 
-    The order comes from the registered model metadata.
-
-    This prevents accidental feature-order changes.
+    NaN is allowed only when the model has an imputer.
     """
 
     validate_feature_schema(
@@ -302,19 +410,14 @@ def build_feature_vector(
     for feature_name in feature_names:
 
         value = _validate_numeric_feature(
-            features[
-                feature_name
-            ],
+            features[feature_name],
             feature_name,
+            allow_nan=allow_nan,
         )
 
-        vector.append(
-            value
-        )
+        vector.append(value)
 
-    return [
-        vector
-    ]
+    return [vector]
 
 
 # ==========================================================
@@ -689,13 +792,17 @@ def generate_expense_forecast(
         ]
 
         forecast.append({
-            'Date':
-                forecast_date,
 
-            'Predicted_Expense':
+            'Date':
+                forecast_date + timedelta(days=1),
+
+            'Forecast_Origin_Date':
+                today,
+
+            value_key:
                 prediction,
         })
-
+        
         # --------------------------------------------------
         # IMPORTANT:
         #
@@ -1110,9 +1217,29 @@ def predict_from_registered_model(
 
     try:
 
+        named_steps = getattr(
+            model,
+            'named_steps',
+            {},
+        )
+
+        imputer = (
+            named_steps.get('imputer')
+            if isinstance(named_steps, dict)
+            else None
+        )
+
+        model_supports_nan = (
+            imputer is not None
+            and callable(
+                getattr(imputer, 'transform', None)
+            )
+        )
+
         X = build_feature_vector(
             features,
             feature_names,
+            allow_nan=model_supports_nan,
         )
 
     except ValueError as exc:
@@ -1823,6 +1950,8 @@ def generate_expense_forecast(
 
     forecast = []
 
+    minimum_reliability_sample_count = 10
+
     for offset in range(
         days
     ):
@@ -1870,38 +1999,6 @@ def generate_expense_forecast(
             None,
         )
 
-        try:
-
-            validate_feature_schema(
-                features,
-                feature_names,
-            )
-
-        except ValueError as exc:
-
-            return {
-
-                'status':
-                    PREDICTION_INVALID,
-
-                'forecast':
-                    forecast,
-
-                'error':
-                    (
-                        'Forecast feature schema validation '
-                        f'failed: {exc}'
-                    ),
-
-                'target_name':
-                    target_name,
-
-                'version':
-                    model_info.get(
-                        'version'
-                    ),
-            }
-
 
         result = predict_from_registered_model(
             features=features,
@@ -1947,14 +2044,93 @@ def generate_expense_forecast(
             ),
         )
 
+                # --------------------------------------------------
+        # HISTORICAL RELIABILITY FOR THIS FORECAST HORIZON
+        # --------------------------------------------------
+
+        reliability_records = get_evaluated_forecast_feedback(
+            target_name=target_name,
+            model_version=model_info.get('version'),
+            forecast_horizon_days=offset + 1,
+        )
+
+        relative_errors = []
+
+        for record in reliability_records:
+
+            relative_error = calculate_relative_error(
+                prediction=record['Predicted_Value'],
+                actual_value=record['Actual_Value'],
+            )
+
+            if relative_error is not None:
+                relative_errors.append(relative_error)
+
+        reliability_sample_count = len(relative_errors)
+
+        mean_relative_error = None
+
+        if reliability_sample_count > 0:
+            mean_relative_error = (
+                sum(relative_errors)
+                / reliability_sample_count
+            )
+
+        reliability_available = (
+            reliability_sample_count
+            >= minimum_reliability_sample_count
+        )
+
+        reliability_level = 'unknown'
+        relative_error_percent = None
+
+        if reliability_available:
+
+            reliability_level = classify_reliability(
+                mean_relative_error
+            )
+
+            relative_error_percent = (
+                mean_relative_error * 100
+            )
+
         forecast.append({
 
             'Date':
-                forecast_date,
+                forecast_date + timedelta(days=1),
+
+            'Forecast_Origin_Date':
+                today,
 
             value_key:
                 prediction,
+
+            'reliability_level':
+                reliability_level,
+
+            'relative_error':
+                relative_error_percent,
+
+            'reliability_sample_count':
+                reliability_sample_count,
+
+            'reliability_available':
+                reliability_available,
         })
+
+        save_forecast_prediction(
+            prediction_date=forecast_date + timedelta(days=1),
+            target_name=target_name,
+            predicted_value=prediction,
+            model_name=(
+                metadata.get('model_type')
+                or metadata.get('algorithm')
+                or target_name
+            ),
+            model_version=model_info.get('version'),
+            forecast_origin_date=today,
+            forecast_horizon_days=offset + 1,
+        )
 
     return {
 

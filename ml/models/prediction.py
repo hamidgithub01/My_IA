@@ -139,12 +139,11 @@ def _validate_feature_vector(
                 'All feature values must be numeric.'
             )
 
-        if not math.isfinite(
+        if math.isinf(
             numeric_value
         ):
-
             raise ValueError(
-                'Feature values must be finite.'
+                'Feature values must not contain infinity.'
             )
 
 
