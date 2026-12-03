@@ -1,5 +1,6 @@
 import math
 from datetime import date, datetime, timedelta
+from ml.targets.registry import get_target_task
 
 from database.queries import (
     save_forecast_prediction,
@@ -1355,114 +1356,63 @@ def predict_from_registered_model(
 
     try:
 
-        if hasattr(
-            raw_prediction,
-            'tolist',
-        ):
+        if hasattr(raw_prediction, 'tolist'):
+            raw_prediction = raw_prediction.tolist()
 
-            raw_prediction = (
-                raw_prediction.tolist()
-            )
+        if isinstance(raw_prediction, (list, tuple)):
 
-        if isinstance(
-            raw_prediction,
-            (list, tuple),
-        ):
-
-            if len(
-                raw_prediction
-            ) != 1:
-
+            if len(raw_prediction) != 1:
                 raise ValueError(
                     'Expected exactly one prediction.'
                 )
 
-            prediction = (
-                raw_prediction[0]
-            )
+            prediction = raw_prediction[0]
 
         else:
-
             prediction = raw_prediction
 
-        prediction = float(
-            prediction
-        )
+        if hasattr(prediction, 'item'):
+            prediction = prediction.item()
 
-    except (
-        TypeError,
-        ValueError,
-    ) as exc:
+        if isinstance(prediction, bool):
+            pass
 
-        return {
+        elif isinstance(prediction, (int, float)):
+            prediction = float(prediction)
 
-            'status':
-                PREDICTION_INVALID,
+            if not math.isfinite(prediction):
+                raise ValueError(
+                    'Model returned a non-finite prediction.'
+                )
 
-            'target_name':
-                target_name,
+        elif isinstance(prediction, str):
+            prediction = prediction.strip()
 
-            'version':
-                model_info[
-                    'version'
-                ],
+            if not prediction:
+                raise ValueError(
+                    'Model returned an empty categorical prediction.'
+                )
 
-            'prediction':
-                None,
+        else:
+            raise ValueError(
+                'Model returned an unsupported prediction type.'
+            )
 
-            'metadata':
-                metadata,
-
-            'model_path':
-                model_info[
-                    'model_path'
-                ],
-
-            'metadata_path':
-                model_info[
-                    'metadata_path'
-                ],
-
-            'error':
-                f'Invalid model prediction: {exc}',
-        }
-
-    if not math.isfinite(
-        prediction
-    ):
+    except (TypeError, ValueError) as exc:
 
         return {
-
-            'status':
-                PREDICTION_INVALID,
-
-            'target_name':
-                target_name,
-
-            'version':
-                model_info[
-                    'version'
-                ],
-
-            'prediction':
-                None,
-
-            'metadata':
-                metadata,
-
-            'model_path':
-                model_info[
-                    'model_path'
-                ],
-
-            'metadata_path':
-                model_info[
-                    'metadata_path'
-                ],
-
-            'error':
-                'Model returned a non-finite prediction.',
+            'status': PREDICTION_INVALID,
+            'target_name': target_name,
+            'version': model_info['version'],
+            'prediction': None,
+            'metadata': metadata,
+            'model_path': model_info['model_path'],
+            'metadata_path': model_info['metadata_path'],
+            'error': f'Invalid model prediction: {exc}',
         }
+
+
+
 
     return {
 
@@ -1723,6 +1673,8 @@ def generate_expense_forecast(
             'days must be a positive integer.'
         )
 
+    task_type = get_target_task(target_name)
+
     # ------------------------------------------------------
     # Load active registered model.
     # ------------------------------------------------------
@@ -1956,37 +1908,18 @@ def generate_expense_forecast(
         days
     ):
 
-        forecast_date = (
-            today
-            + timedelta(
-                days=offset
-            )
-        )
+        forecast_date = today + timedelta(days=offset + 1)
 
-        target_row = rows_by_date.get(
-            forecast_date
-        )
+        target_row = rows_by_date.get(forecast_date)
 
         if target_row is None:
-
             target_row = {
-                'Date':
-                    forecast_date,
+                'Date': forecast_date,
             }
-
         else:
-
-            # ----------------------------------------------
             # Do not mutate the preparation dataset.
-            # ----------------------------------------------
-
-            target_row = dict(
-                target_row
-            )
-
-            target_row[
-                'Date'
-            ] = forecast_date
+            target_row = dict(target_row)
+            target_row['Date'] = forecast_date
 
         features = build_feature_row(
             target_row=target_row,
@@ -2033,104 +1966,116 @@ def generate_expense_forecast(
                     ),
             }
 
-        prediction = result[
-            'prediction'
-        ]
+        prediction = result['prediction']
 
-        prediction = max(
-            0.0,
-            float(
-                prediction
-            ),
-        )
+        if task_type == 'regression':
+            prediction = float(prediction)
 
-                # --------------------------------------------------
+            # Financial totals and day counts cannot be negative.
+            # Balance is intentionally allowed to be negative.
+            if target_name.startswith((
+                'Target_Expense_Total_',
+                'Target_Income_Total_',
+                'Target_Expense_Days_',
+                'Target_Income_Days_',
+            )):
+                prediction = max(0.0, prediction)
+
+        # --------------------------------------------------
         # HISTORICAL RELIABILITY FOR THIS FORECAST HORIZON
         # --------------------------------------------------
 
-        reliability_records = get_evaluated_forecast_feedback(
-            target_name=target_name,
-            model_version=model_info.get('version'),
-            forecast_horizon_days=offset + 1,
-        )
-
-        relative_errors = []
-
-        for record in reliability_records:
-
-            relative_error = calculate_relative_error(
-                prediction=record['Predicted_Value'],
-                actual_value=record['Actual_Value'],
-            )
-
-            if relative_error is not None:
-                relative_errors.append(relative_error)
-
-        reliability_sample_count = len(relative_errors)
-
-        mean_relative_error = None
-
-        if reliability_sample_count > 0:
-            mean_relative_error = (
-                sum(relative_errors)
-                / reliability_sample_count
-            )
-
-        reliability_available = (
-            reliability_sample_count
-            >= minimum_reliability_sample_count
-        )
-
+        reliability_sample_count = 0
         reliability_level = 'unknown'
         relative_error_percent = None
+        reliability_available = False
 
-        if reliability_available:
+        # Regression reliability is evaluated using actual numeric feedback.
+        # Classification and categorical reliability require label-based
+        # evaluation, which will be implemented separately.
 
-            reliability_level = classify_reliability(
-                mean_relative_error
+        if task_type == 'regression':
+
+            reliability_records = get_evaluated_forecast_feedback(
+                target_name=target_name,
+                model_version=model_info.get('version'),
+                forecast_horizon_days=offset + 1,
             )
 
-            relative_error_percent = (
-                mean_relative_error * 100
-            )
+            relative_errors = []
+
+            for record in reliability_records:
+
+                relative_error = calculate_relative_error(
+                    prediction=record['Predicted_Value'],
+                    actual_value=record['Actual_Value'],
+                )
+
+                if relative_error is not None:
+                    relative_errors.append(relative_error)
+
+            reliability_sample_count = len(relative_errors)
+
+            if reliability_sample_count >= minimum_reliability_sample_count:
+
+                mean_relative_error = (
+                    sum(relative_errors)
+                    / reliability_sample_count
+                )
+
+                reliability_level = classify_reliability(
+                    mean_relative_error
+                )
+
+                relative_error_percent = (
+                    mean_relative_error * 100
+                )
+
+                reliability_available = True
 
         forecast.append({
 
-            'Date':
-                forecast_date + timedelta(days=1),
+            'Date': forecast_date,
 
-            'Forecast_Origin_Date':
-                today,
+            'Forecast_Origin_Date': today,
 
-            value_key:
-                prediction,
+            'Forecast_Horizon_Days': offset + 1,
 
-            'reliability_level':
-                reliability_level,
+            'Target_Name': target_name,
 
-            'relative_error':
-                relative_error_percent,
+            'Task_Type': task_type,
 
-            'reliability_sample_count':
-                reliability_sample_count,
+            'Model_Version': model_info.get('version'),
 
-            'reliability_available':
-                reliability_available,
+            value_key: prediction,
+
+            'reliability_level': reliability_level,
+
+            'relative_error': relative_error_percent,
+
+            'reliability_sample_count': reliability_sample_count,
+
+            'reliability_available': reliability_available,
         })
 
-        save_forecast_prediction(
-            prediction_date=forecast_date + timedelta(days=1),
-            target_name=target_name,
-            predicted_value=prediction,
-            model_name=(
-                metadata.get('model_type')
-                or metadata.get('algorithm')
-                or target_name
-            ),
-            model_version=model_info.get('version'),
-            forecast_origin_date=today,
-            forecast_horizon_days=offset + 1,
-        )
+        # The current feedback table stores numeric predictions.
+        # Do not write classification or categorical labels into numeric fields.
+
+        if task_type == 'regression':
+
+            save_forecast_prediction(
+                prediction_date=forecast_date,
+                target_name=target_name,
+                predicted_value=prediction,
+                model_name=(
+                    metadata.get('model_type')
+                    or metadata.get('algorithm')
+                    or target_name
+                ),
+                model_version=model_info.get('version'),
+                forecast_origin_date=today,
+                forecast_horizon_days=offset + 1,
+            ) 
 
     return {
 

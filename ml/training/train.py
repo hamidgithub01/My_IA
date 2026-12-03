@@ -18,397 +18,178 @@ from ml.models.forecasting import (
 # MODEL TRAINING
 # ==========================================================
 
-
-def train_target_model(
-    target_name,
-):
+def train_target_model(target_name):
     """
-    Train a machine-learning model for one selected target.
-
-    Architecture:
-
-        Target Name
-             ↓
-        Target Registry
-             ↓
-        Target Task
-             ↓
-        Model Dataset
-             ↓
-        Target Type / Class Count
-             ↓
-        Forecasting Model Factory
-             ↓
-        Model Training
-             ↓
-        Unified Training Result
-
-    Supported target tasks:
-
-        regression
-        classification
-        categorical
-
-    Supported model families:
-
-        regression
-        classification
-        multiclass
+    Train separate evaluation and production models.
     """
 
-    # ------------------------------------------------------
-    # Validate target
-    # ------------------------------------------------------
+    validate_target_name(target_name)
 
-    validate_target_name(
-        target_name
-    )
-
-    # ------------------------------------------------------
-    # Determine target task from Registry
-    #
-    # The Registry is the single source of truth for the
-    # machine-learning task assigned to the target.
-    # ------------------------------------------------------
-
-    target_task = get_target_task(
-        target_name
-    )
-
-    # ------------------------------------------------------
-    # Prepare the supervised dataset
-    #
-    # The selected target is explicitly passed to the
-    # Training Dataset Pipeline.
-    # ------------------------------------------------------
+    target_task = get_target_task(target_name)
 
     dataset = prepare_model_dataset(
         target_name=target_name
     )
-
-    # ------------------------------------------------------
-    # Basic dataset validation
-    # ------------------------------------------------------
 
     if not dataset:
         raise ValueError(
             'Model dataset could not be created.'
         )
 
-    X_train = dataset.get(
-        'X_train',
-        []
-    )
-
-    y_train = dataset.get(
-        'y_train',
-        []
-    )
-
-    X_test = dataset.get(
-        'X_test',
-        []
-    )
-
-    y_test = dataset.get(
-        'y_test',
-        []
-    )
-
-    feature_names = dataset.get(
-        'feature_names',
-        []
-    )
-
-    training_data = dataset.get(
-        'training_data',
-        []
-    )
-
-    test_data = dataset.get(
-        'test_data',
-        []
-    )
-
-    validation_report = dataset.get(
-        'validation_report',
-        {}
-    )
-
-    # ------------------------------------------------------
-    # Ensure the dataset actually corresponds to the target
-    # requested by the caller.
-    # ------------------------------------------------------
-
-    dataset_target_name = dataset.get(
-        'target_name'
-    )
-
-    if dataset_target_name != target_name:
-
+    if dataset.get('target_name') != target_name:
         raise ValueError(
-            'Dataset target does not match the requested '
-            f'target.\n'
-            f'Requested: {target_name}\n'
-            f'Dataset: {dataset_target_name}'
+            'Prepared dataset does not match the requested target.'
         )
 
-    # ------------------------------------------------------
-    # Training data checks
-    # ------------------------------------------------------
+    X_train = dataset.get('X_train') or []
+    y_train = dataset.get('y_train') or []
+    X_test = dataset.get('X_test') or []
+    y_test = dataset.get('y_test') or []
 
-    if not X_train:
+    X_all = dataset.get('X_all') or []
+    y_all = dataset.get('y_all') or []
+
+    feature_names = dataset.get('feature_names') or []
+
+    training_data = dataset.get('training_data') or []
+    test_data = dataset.get('test_data') or []
+
+    validation_report = dataset.get('validation_report') or {}
+
+    if not X_all or not y_all:
         raise ValueError(
-            f'No training features are available for '
-            f'target: {target_name}'
+            'No supervised data is available for production training.'
         )
 
-    if not y_train:
+    if len(X_all) != len(y_all):
         raise ValueError(
-            f'No training targets are available for '
-            f'target: {target_name}'
-        )
-
-    if len(X_train) != len(y_train):
-
-        raise ValueError(
-            'Training features and targets have '
-            'different lengths.'
-        )
-
-    if len(X_train) < 2:
-
-        raise ValueError(
-            'At least two historical records are required '
-            f'for training target: {target_name}'
+            'Production features and targets have different lengths.'
         )
 
     if not feature_names:
-
         raise ValueError(
-            f'No features are available for target: '
-            f'{target_name}'
+            'No model features are available.'
         )
-
-    # ------------------------------------------------------
-    # Determine target data type
-    #
-    # The Registry defines the task.
-    #
-    # The Dataset defines the actual representation.
-    #
-    # Regression:
-    #     numeric
-    #
-    # Classification:
-    #     categorical
-    #
-    # Categorical:
-    #     categorical
-    # ------------------------------------------------------
 
     if target_task == 'regression':
-
         target_type = 'numeric'
+        class_count = None
 
-    elif target_task in (
-        'classification',
-        'categorical',
-    ):
-
+    elif target_task in ('classification', 'categorical'):
         target_type = 'categorical'
-
-    else:
-
-        raise ValueError(
-            f'Unsupported target task: '
-            f'{target_task}'
-        )
-
-    # ------------------------------------------------------
-    # Determine class count
-    #
-    # Regression does not require classes.
-    # Classification / categorical targets do.
-    # ------------------------------------------------------
-
-    class_count = None
-
-    if target_type == 'categorical':
-
         class_count = get_target_class_count(
-            dataset['dataset'],
-            target_name,
+            dataset.get('dataset', []),
+            target_name
         )
 
         if class_count < 2:
-
             raise ValueError(
-                f'Target "{target_name}" does not contain '
-                'enough distinct classes for classification. '
-                f'Found: {class_count}'
+                'Classification requires at least two target classes.'
             )
 
-    # ------------------------------------------------------
-    # Determine model family
-    #
-    # Forecasting layer remains responsible for the actual
-    # model-family decision.
-    # ------------------------------------------------------
+    else:
+        raise ValueError(
+            f'Unsupported target task: {target_task}'
+        )
 
     model_type = get_model_type(
         target_type=target_type,
-        class_count=class_count,
+        class_count=class_count
     )
 
     # ------------------------------------------------------
-    # Create model
+    # PRODUCTION MODEL
+    # Train on ALL available supervised data.
     # ------------------------------------------------------
 
-    model = create_forecasting_model(
+    production_model = create_forecasting_model(
         target_type=target_type,
-        class_count=class_count,
+        class_count=class_count
     )
 
-    if model is None:
-
-        raise ValueError(
-            f'Unable to create model for target: '
-            f'{target_name}'
-        )
-
-    # ------------------------------------------------------
-    # Train model
-    # ------------------------------------------------------
-
-    model.fit(
-        X_train,
-        y_train,
+    production_model.fit(
+        X_all,
+        y_all
     )
 
     # ------------------------------------------------------
-    # Determine classes
-    #
-    # LinearRegression does not have classes_.
-    #
-    # LogisticRegression does.
+    # EVALUATION MODEL
+    # Train only on the purged chronological training split.
     # ------------------------------------------------------
 
-    classes = None
+    evaluation_model = None
 
-    if hasattr(
-        model,
-        'classes_',
+    if (
+        len(X_train) >= 2
+        and len(X_train) == len(y_train)
     ):
+        if target_type == 'categorical':
+            training_classes = set(y_train)
 
-        classes = (
-            model.classes_.tolist()
-            if hasattr(
-                model.classes_,
-                'tolist',
+            evaluation_can_train = (
+                len(training_classes) >= 2
             )
-            else list(
-                model.classes_
-            )
-        )
+        else:
+            evaluation_can_train = True
 
-    # ------------------------------------------------------
-    # Model algorithm
-    # ------------------------------------------------------
+        if evaluation_can_train:
+            try:
+                evaluation_model = create_forecasting_model(
+                    target_type=target_type,
+                    class_count=class_count
+                )
 
-    algorithm = (
-        model.__class__.__name__
+                evaluation_model.fit(
+                    X_train,
+                    y_train
+                )
+
+            except ValueError:
+                evaluation_model = None
+
+    classes = getattr(
+        production_model,
+        'classes_',
+        None
     )
-
-    # ------------------------------------------------------
-    # Unified Training Result
-    # ------------------------------------------------------
 
     return {
+        'model': evaluation_model,
+        'production_model': production_model,
 
-        # --------------------------------------------------
-        # Core model
-        # --------------------------------------------------
+        'target_name': target_name,
+        'target_task': target_task,
+        'target_type': target_type,
+        'model_type': model_type,
 
-        'model':
-            model,
+        'algorithm': production_model.__class__.__name__,
 
-        # --------------------------------------------------
-        # Target information
-        # --------------------------------------------------
+        'class_count': class_count,
+        'classes': (
+            classes.tolist()
+            if classes is not None
+            else None
+        ),
 
-        'target_name':
-            target_name,
+        'feature_names': feature_names,
 
-        'target_task':
-            target_task,
+        'training_rows': len(X_train),
+        'test_rows': len(X_test),
+        'production_training_rows': len(X_all),
 
-        'target_type':
-            target_type,
+        'training_data': training_data,
+        'test_data': test_data,
 
-        # --------------------------------------------------
-        # Model information
-        # --------------------------------------------------
+        'X_train': X_train,
+        'y_train': y_train,
+        'X_test': X_test,
+        'y_test': y_test,
 
-        'model_type':
-            model_type,
+        'X_all': X_all,
+        'y_all': y_all,
 
-        'algorithm':
-            algorithm,
-
-        'class_count':
-            class_count,
-
-        'classes':
-            classes,
-
-        # --------------------------------------------------
-        # Feature information
-        # --------------------------------------------------
-
-        'feature_names':
-            feature_names,
-
-        # --------------------------------------------------
-        # Dataset information
-        # --------------------------------------------------
-
-        'training_rows':
-            len(X_train),
-
-        'test_rows':
-            len(X_test),
-
-        'training_data':
-            training_data,
-
-        'test_data':
-            test_data,
-
-        # --------------------------------------------------
-        # Training arrays
-        # --------------------------------------------------
-
-        'X_train':
-            X_train,
-
-        'y_train':
-            y_train,
-
-        'X_test':
-            X_test,
-
-        'y_test':
-            y_test,
-
-        # --------------------------------------------------
-        # Dataset validation
-        # --------------------------------------------------
-
-        'validation_report':
-            validation_report,
+        'validation_report': validation_report,
     }
-
 
 # ==========================================================
 # BACKWARD COMPATIBILITY

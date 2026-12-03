@@ -92,19 +92,31 @@ def _process_target(target_name):
             'activated': False,
             'reason': str(exc),
         }
-    try:
-            candidate_evaluation = evaluate_model(
-                training_result=training_result
-            )
-    except ValueError as exc:
-            if not _is_expected_insufficient_data_error(exc):
-                raise
+    
+    if training_result.get('model') is not None:
+            try:
+                candidate_evaluation = evaluate_model(
+                    training_result=training_result
+                )
+            except ValueError as exc:
+                if not _is_expected_insufficient_data_error(exc):
+                    raise
 
+                candidate_evaluation = {
+                    'evaluation_status': 'evaluation_unavailable',
+                    'evaluation_valid': False,
+                    'metrics': {},
+                    'evaluation_error': str(exc),
+                }
+    else:
             candidate_evaluation = {
                 'evaluation_status': 'evaluation_unavailable',
                 'evaluation_valid': False,
                 'metrics': {},
-                'evaluation_error': str(exc),
+                'evaluation_error': (
+                    'Evaluation model could not be trained '
+                    'on the chronological training split.'
+                ),
             }
 
     sample_count = int(training_result.get('test_rows') or 0)
@@ -308,7 +320,7 @@ def _process_target(target_name):
     result = execute_continuous_learning_cycle(
         current_result=current_result,
         candidate_result=candidate_result,
-        candidate_model=training_result['model'],
+        candidate_model=training_result['production_model'],
         candidate_metadata=metadata,
         primary_metric=primary_metric,
         direction=direction,

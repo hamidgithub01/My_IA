@@ -1,5 +1,10 @@
 import math
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
+
+from ml.targets.common import (
+    DAILY_HORIZONS,
+    PERIOD_HORIZONS,
+)
 
 from ml.features.build import (
     build_training_dataset as build_feature_training_dataset,
@@ -60,6 +65,47 @@ def _to_date(value):
     return None
 
 
+def _get_target_end_date(
+    target_name,
+    origin_date,
+):
+    """
+    Return the final calendar date represented by a target.
+    """
+
+    origin_date = _to_date(
+        origin_date
+    )
+
+    if origin_date is None:
+        return None
+
+    for horizon, days in DAILY_HORIZONS.items():
+
+        if target_name.endswith(
+            f'_{horizon}'
+        ):
+
+            return origin_date + timedelta(
+                days=days
+            )
+
+    for horizon, period in PERIOD_HORIZONS.items():
+
+        if target_name.endswith(
+            f'_{horizon}'
+        ):
+
+            _, end_day = period
+
+            return origin_date + timedelta(
+                days=end_day
+            )
+
+    raise ValueError(
+        f'Unknown target horizon: {target_name}'
+    )
+
 # =========================================================
 # VALUE HELPERS
 # =========================================================
@@ -86,18 +132,20 @@ def _is_missing(value):
 
 def _is_numeric(value):
     """
-    Return True when value is numeric.
+    Return True when value is a valid numeric feature.
+
+    NaN is allowed as a missing value.
+    Infinite values are rejected.
     """
 
-    return isinstance(
-        value,
-        (
-            int,
-            float,
-        ),
-    ) and not isinstance(
-        value,
-        bool,
+    return (
+        isinstance(value, (int, float))
+        and not isinstance(value, bool)
+        and (
+            not isinstance(value, float)
+            or math.isnan(value)
+            or math.isfinite(value)
+        )
     )
 
 
@@ -317,6 +365,13 @@ def merge_feature_and_target_data(
 
         row[target_name] = (
             target_row[target_name]
+        )
+
+        row['Target_End_Date'] = (
+            _get_target_end_date(
+                target_name,
+                current_date,
+            )
         )
 
         merged.append(
@@ -662,39 +717,118 @@ def prepare_model_dataset(
         len(supervised_dataset)
     )
 
-    X_train = X[
-        :split_index
-    ]
+    # -----------------------------------------------------
+    # Preserve the original chronological test period
+    # -----------------------------------------------------
 
-    y_train = y[
-        :split_index
-    ]
-
-    X_test = X[
-        split_index:
-    ]
-
-    y_test = y[
-        split_index:
-    ]
-
-    training_data = (
-        supervised_dataset[
-            :split_index
-        ]
-    )
-
-    test_data = (
-        supervised_dataset[
+    test_data = supervised_dataset[
             split_index:
         ]
+
+# -----------------------------------------------------
+# Remove training rows whose target periods overlap
+# the beginning of the test period.
+# -----------------------------------------------------
+
+    test_start_date = (
+        _to_date(
+            test_data[0]['Date']
+        )
+        if test_data
+        else None
     )
+
+    training_candidates = supervised_dataset[
+        :split_index
+    ]
+
+    if test_start_date is not None:
+
+        training_data = [
+
+            row
+
+            for row in training_candidates
+
+            if (
+                _to_date(
+                    row.get('Target_End_Date')
+                ) is not None
+
+                and _to_date(
+                    row.get('Target_End_Date')
+                ) < test_start_date
+            )
+        ]
+
+    else:
+
+        training_data = training_candidates
+
+# -----------------------------------------------------
+# Build evaluation arrays
+# -----------------------------------------------------
+
+    X_train = [
+
+        [
+            row.get(feature_name)
+
+            for feature_name in feature_names
+        ]
+
+        for row in training_data
+    ]
+
+    y_train = [
+
+        row.get(target_name)
+
+        for row in training_data
+    ]
+
+    X_test = [
+
+        [
+            row.get(feature_name)
+
+            for feature_name in feature_names
+        ]
+
+        for row in test_data
+    ]
+
+    y_test = [
+
+        row.get(target_name)
+
+        for row in test_data
+    ]
+
+    # -----------------------------------------------------
+    # Preserve all supervised data for final production
+    # model training after evaluation.
+    # -----------------------------------------------------
+
+    X_all = X
+
+    y_all = y
 
     # -----------------------------------------------------
     # Validation report
     # -----------------------------------------------------
 
     validation_report = {
+        'training_candidate_rows':
+        
+            len(training_candidates),
+        
+        'purged_training_rows':
+            len(training_candidates) - len(training_data),
+        
+        'test_start_date':
+                test_start_date,
+                
         'target_name':
             target_name,
 
@@ -791,6 +925,11 @@ def prepare_model_dataset(
 
         'validation_report':
             validation_report,
+        'X_all':
+            X_all,
+
+        'y_all':
+            y_all,
     }
 
 
@@ -842,6 +981,10 @@ def _empty_model_dataset(
     """
 
     return {
+        'X_all': [],
+
+        'y_all': [],
+
         'dataset': [],
 
         'feature_names': [],
@@ -866,6 +1009,7 @@ def _empty_model_dataset(
         'y_test': [],
 
         'validation_report': {
+
             'target_name':
                 target_name,
 

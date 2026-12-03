@@ -63,15 +63,14 @@ def _calculate_high_expense(
 # =========================================================
 
 
-
 def _get_historical_average_expense(
     previous_rows,
 ):
     """
     Calculate the historical average daily expense.
 
-    Only valid historical Expense_Total values are used.
-    Explicit zero values remain valid observations.
+    Only recorded days are valid observations.
+    Recorded days without transactions remain valid zeros.
     """
 
     if not previous_rows:
@@ -80,6 +79,10 @@ def _get_historical_average_expense(
     historical_expenses = []
 
     for row in previous_rows:
+
+        if row.get('Has_Day_Record') is not True:
+            continue
+
         value = row.get('Expense_Total')
 
         if value is None:

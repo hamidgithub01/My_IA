@@ -61,9 +61,6 @@ def create_rolling_features(row, previous_rows=None):
         ]
 
     def average(rows, field):
-        if not rows:
-            return 0.0
-
         financial_fields = {
             'Expense_Total',
             'Income_Total',
@@ -79,6 +76,9 @@ def create_rolling_features(row, previous_rows=None):
             if not rows:
                 return float('nan')
 
+        elif not rows:
+            return 0.0
+
         values = [
             float(
                 row.get(field) or 0.0
@@ -91,7 +91,7 @@ def create_rolling_features(row, previous_rows=None):
 
     def average_balance(rows):
         if not rows:
-            return 0.0
+            return float('nan')
 
         tracked_rows = [
             row

@@ -1,0 +1,298 @@
+﻿  501: def prepare_model_dataset(
+  502:     target_name=DEFAULT_TARGET_NAME,
+  503: ):
+  504:     """
+  505:     Build the complete supervised-learning dataset for
+  506:     one selected target.
+  507: 
+  508:     Architecture:
+  509: 
+  510:         Prepared Data
+  511:              â”‚
+  512:              â”œâ”€â”€ Features
+  513:              â”‚
+  514:              â””â”€â”€ Targets
+  515:                     â”‚
+  516:                     â–¼
+  517:               Merge by Date
+  518:                     â”‚
+  519:                     â–¼
+  520:              Remove unknown targets
+  521:                     â”‚
+  522:                     â–¼
+  523:              Chronological split
+  524:                     â”‚
+  525:              â”Œâ”€â”€â”€â”€â”€â”€â”´â”€â”€â”€â”€â”€â”€â”
+  526:              â–¼             â–¼
+  527:           X_train       X_test
+  528:           y_train       y_test
+  529: 
+  530:     IMPORTANT:
+  531: 
+  532:         target_name is selected explicitly.
+  533: 
+  534:         This allows the system to train specialized models
+  535:         for different targets.
+  536:     """
+  537: 
+  538:     validate_target_name(
+  539:         target_name
+  540:     )
+  541: 
+  542:     # -----------------------------------------------------
+  543:     # Build Features
+  544:     # -----------------------------------------------------
+  545: 
+  546:     feature_dataset = (
+  547:         build_feature_dataset()
+  548:     )
+  549: 
+  550:     if not feature_dataset:
+  551:         return _empty_model_dataset(
+  552:             target_name
+  553:         )
+  554: 
+  555:     # -----------------------------------------------------
+  556:     # Build Targets
+  557:     # -----------------------------------------------------
+  558: 
+  559:     target_dataset = (
+  560:         build_target_dataset()
+  561:     )
+  562: 
+  563:     if not target_dataset:
+  564:         return _empty_model_dataset(
+  565:             target_name
+  566:         )
+  567: 
+  568:     # -----------------------------------------------------
+  569:     # Merge by actual calendar date
+  570:     # -----------------------------------------------------
+  571: 
+  572:     merged_dataset = (
+  573:         merge_feature_and_target_data(
+  574:             feature_dataset,
+  575:             target_dataset,
+  576:             target_name,
+  577:         )
+  578:     )
+  579: 
+  580:     if not merged_dataset:
+  581:         return _empty_model_dataset(
+  582:             target_name
+  583:         )
+  584: 
+  585:     # -----------------------------------------------------
+  586:     # Remove rows whose future target is not yet known
+  587:     # -----------------------------------------------------
+  588: 
+  589:     supervised_dataset = (
+  590:         filter_available_target_rows(
+  591:             merged_dataset,
+  592:             target_name,
+  593:         )
+  594:     )
+  595: 
+  596:     if not supervised_dataset:
+  597:         return _empty_model_dataset(
+  598:             target_name
+  599:         )
+  600: 
+  601:     # -----------------------------------------------------
+  602:     # Chronological ordering
+  603:     # -----------------------------------------------------
+  604: 
+  605:     supervised_dataset.sort(
+  606:         key=lambda row: row['Date']
+  607:     )
+  608: 
+  609:     # -----------------------------------------------------
+  610:     # Feature names
+  611:     # -----------------------------------------------------
+  612: 
+  613:     feature_names = (
+  614:         get_model_feature_names(
+  615:             supervised_dataset
+  616:         )
+  617:     )
+  618: 
+  619:     if not feature_names:
+  620:         raise ValueError(
+  621:             'No model features are available.'
+  622:         )
+  623: 
+  624:     # -----------------------------------------------------
+  625:     # Numeric validation
+  626:     # -----------------------------------------------------
+  627: 
+  628:     validate_numeric_features(
+  629:         supervised_dataset,
+  630:         feature_names,
+  631:     )
+  632: 
+  633:     # -----------------------------------------------------
+  634:     # Build X / y
+  635:     # -----------------------------------------------------
+  636: 
+  637:     X = []
+  638:     y = []
+  639: 
+  640:     for row in supervised_dataset:
+  641: 
+  642:         X.append([
+  643:             row.get(
+  644:                 feature_name
+  645:             )
+  646:             for feature_name in feature_names
+  647:         ])
+  648: 
+  649:         y.append(
+  650:             row.get(
+  651:                 target_name
+  652:             )
+  653:         )
+  654: 
+  655:     # -----------------------------------------------------
+  656:     # Chronological train/test split
+  657:     #
+  658:     # No random shuffle.
+  659:     #
+  660:     # Historical order must be preserved.
+  661:     # -----------------------------------------------------
+  662: 
+  663:     split_index = _calculate_split_index(
+  664:         len(supervised_dataset)
+  665:     )
+  666: 
+  667:     X_train = X[
+  668:         :split_index
+  669:     ]
+  670: 
+  671:     y_train = y[
+  672:         :split_index
+  673:     ]
+  674: 
+  675:     X_test = X[
+  676:         split_index:
+  677:     ]
+  678: 
+  679:     y_test = y[
+  680:         split_index:
+  681:     ]
+  682: 
+  683:     training_data = (
+  684:         supervised_dataset[
+  685:             :split_index
+  686:         ]
+  687:     )
+  688: 
+  689:     test_data = (
+  690:         supervised_dataset[
+  691:             split_index:
+  692:         ]
+  693:     )
+  694: 
+  695:     # -----------------------------------------------------
+  696:     # Validation report
+  697:     # -----------------------------------------------------
+  698: 
+  699:     validation_report = {
+  700:         'target_name':
+  701:             target_name,
+  702: 
+  703:         'target_type':
+  704:             infer_target_type(
+  705:                 supervised_dataset,
+  706:                 target_name,
+  707:             ),
+  708: 
+  709:         'total_rows':
+  710:             len(supervised_dataset),
+  711: 
+  712:         'training_rows':
+  713:             len(training_data),
+  714: 
+  715:         'test_rows':
+  716:             len(test_data),
+  717: 
+  718:         'feature_count':
+  719:             len(feature_names),
+  720: 
+  721:         'first_date':
+  722:             supervised_dataset[0][
+  723:                 'Date'
+  724:             ],
+  725: 
+  726:         'last_date':
+  727:             supervised_dataset[-1][
+  728:                 'Date'
+  729:             ],
+  730: 
+  731:         'train_first_date':
+  732:             training_data[0][
+  733:                 'Date'
+  734:             ]
+  735:             if training_data
+  736:             else None,
+  737: 
+  738:         'train_last_date':
+  739:             training_data[-1][
+  740:                 'Date'
+  741:             ]
+  742:             if training_data
+  743:             else None,
+  744: 
+  745:         'test_first_date':
+  746:             test_data[0][
+  747:                 'Date'
+  748:             ]
+  749:             if test_data
+  750:             else None,
+  751: 
+  752:         'test_last_date':
+  753:             test_data[-1][
+  754:                 'Date'
+  755:             ]
+  756:             if test_data
+  757:             else None,
+  758:     }
+  759: 
+  760:     return {
+  761:         'dataset':
+  762:             supervised_dataset,
+  763: 
+  764:         'feature_names':
+  765:             feature_names,
+  766: 
+  767:         'target_name':
+  768:             target_name,
+  769: 
+  770:         'training_rows':
+  771:             len(training_data),
+  772: 
+  773:         'test_rows':
+  774:             len(test_data),
+  775: 
+  776:         'training_data':
+  777:             training_data,
+  778: 
+  779:         'test_data':
+  780:             test_data,
+  781: 
+  782:         'X_train':
+  783:             X_train,
+  784: 
+  785:         'y_train':
+  786:             y_train,
+  787: 
+  788:         'X_test':
+  789:             X_test,
+  790: 
+  791:         'y_test':
+  792:             y_test,
+  793: 
+  794:         'validation_report':
+  795:             validation_report,
+  796:     }
+  797: 
+  798: 

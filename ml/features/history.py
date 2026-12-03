@@ -87,7 +87,20 @@ def _average(
     Calculate the average of a numeric field.
     """
 
-    if not rows:
+    if field in {
+        'Expense_Total',
+        'Income_Total',
+    }:
+        rows = [
+            row
+            for row in rows
+            if row.get('Has_Day_Record') is True
+        ]
+
+        if not rows:
+            return float('nan')
+
+    elif not rows:
         return 0.0
 
     return sum(
@@ -104,8 +117,14 @@ def _average_balance(rows):
     Calculate average daily balance.
     """
 
-    if not rows:
-        return 0.0
+    tracked_rows = [
+        row
+        for row in rows
+        if row.get('Has_Day_Record') is True
+    ]
+
+    if not tracked_rows:
+        return float('nan')
 
     values = [
         _float(
@@ -117,7 +136,7 @@ def _average_balance(rows):
             row,
             'Expense_Total',
         )
-        for row in rows
+        for row in tracked_rows
     ]
 
     return sum(values) / len(values)

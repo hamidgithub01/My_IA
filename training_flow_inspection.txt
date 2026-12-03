@@ -1,0 +1,1987 @@
+﻿
+========== ml\training\train.py: 240-500 ==========
+  240:             dataset['dataset'],
+  241:             target_name,
+  242:         )
+  243: 
+  244:         if class_count < 2:
+  245: 
+  246:             raise ValueError(
+  247:                 f'Target "{target_name}" does not contain '
+  248:                 'enough distinct classes for classification. '
+  249:                 f'Found: {class_count}'
+  250:             )
+  251: 
+  252:     # ------------------------------------------------------
+  253:     # Determine model family
+  254:     #
+  255:     # Forecasting layer remains responsible for the actual
+  256:     # model-family decision.
+  257:     # ------------------------------------------------------
+  258: 
+  259:     model_type = get_model_type(
+  260:         target_type=target_type,
+  261:         class_count=class_count,
+  262:     )
+  263: 
+  264:     # ------------------------------------------------------
+  265:     # Create model
+  266:     # ------------------------------------------------------
+  267: 
+  268:     model = create_forecasting_model(
+  269:         target_type=target_type,
+  270:         class_count=class_count,
+  271:     )
+  272: 
+  273:     if model is None:
+  274: 
+  275:         raise ValueError(
+  276:             f'Unable to create model for target: '
+  277:             f'{target_name}'
+  278:         )
+  279: 
+  280:     # ------------------------------------------------------
+  281:     # Train model
+  282:     # ------------------------------------------------------
+  283: 
+  284:     model.fit(
+  285:         X_train,
+  286:         y_train,
+  287:     )
+  288: 
+  289:     # ------------------------------------------------------
+  290:     # Determine classes
+  291:     #
+  292:     # LinearRegression does not have classes_.
+  293:     #
+  294:     # LogisticRegression does.
+  295:     # ------------------------------------------------------
+  296: 
+  297:     classes = None
+  298: 
+  299:     if hasattr(
+  300:         model,
+  301:         'classes_',
+  302:     ):
+  303: 
+  304:         classes = (
+  305:             model.classes_.tolist()
+  306:             if hasattr(
+  307:                 model.classes_,
+  308:                 'tolist',
+  309:             )
+  310:             else list(
+  311:                 model.classes_
+  312:             )
+  313:         )
+  314: 
+  315:     # ------------------------------------------------------
+  316:     # Model algorithm
+  317:     # ------------------------------------------------------
+  318: 
+  319:     algorithm = (
+  320:         model.__class__.__name__
+  321:     )
+  322: 
+  323:     # ------------------------------------------------------
+  324:     # Unified Training Result
+  325:     # ------------------------------------------------------
+  326: 
+  327:     return {
+  328: 
+  329:         # --------------------------------------------------
+  330:         # Core model
+  331:         # --------------------------------------------------
+  332: 
+  333:         'model':
+  334:             model,
+  335: 
+  336:         # --------------------------------------------------
+  337:         # Target information
+  338:         # --------------------------------------------------
+  339: 
+  340:         'target_name':
+  341:             target_name,
+  342: 
+  343:         'target_task':
+  344:             target_task,
+  345: 
+  346:         'target_type':
+  347:             target_type,
+  348: 
+  349:         # --------------------------------------------------
+  350:         # Model information
+  351:         # --------------------------------------------------
+  352: 
+  353:         'model_type':
+  354:             model_type,
+  355: 
+  356:         'algorithm':
+  357:             algorithm,
+  358: 
+  359:         'class_count':
+  360:             class_count,
+  361: 
+  362:         'classes':
+  363:             classes,
+  364: 
+  365:         # --------------------------------------------------
+  366:         # Feature information
+  367:         # --------------------------------------------------
+  368: 
+  369:         'feature_names':
+  370:             feature_names,
+  371: 
+  372:         # --------------------------------------------------
+  373:         # Dataset information
+  374:         # --------------------------------------------------
+  375: 
+  376:         'training_rows':
+  377:             len(X_train),
+  378: 
+  379:         'test_rows':
+  380:             len(X_test),
+  381: 
+  382:         'training_data':
+  383:             training_data,
+  384: 
+  385:         'test_data':
+  386:             test_data,
+  387: 
+  388:         # --------------------------------------------------
+  389:         # Training arrays
+  390:         # --------------------------------------------------
+  391: 
+  392:         'X_train':
+  393:             X_train,
+  394: 
+  395:         'y_train':
+  396:             y_train,
+  397: 
+  398:         'X_test':
+  399:             X_test,
+  400: 
+  401:         'y_test':
+  402:             y_test,
+  403: 
+  404:         # --------------------------------------------------
+  405:         # Dataset validation
+  406:         # --------------------------------------------------
+  407: 
+  408:         'validation_report':
+  409:             validation_report,
+  410:     }
+  411: 
+  412: 
+  413: # ==========================================================
+  414: # BACKWARD COMPATIBILITY
+  415: # ==========================================================
+  416: 
+  417: 
+  418: def train_model():
+  419:     """
+  420:     Backward-compatible training entry point.
+  421: 
+  422:     The historical default target remains:
+  423: 
+  424:         Target_Expense_Total_1D
+  425: 
+  426:     New code should use:
+  427: 
+  428:         train_target_model(target_name)
+  429:     """
+  430: 
+  431:     return train_target_model(
+  432:         'Target_Expense_Total_1D'
+  433:     )
+  434: 
+  435: 
+  436: # ==========================================================
+  437: # SIMPLE TEST
+  438: # ==========================================================
+  439: 
+  440: 
+  441: if __name__ == '__main__':
+  442: 
+  443:     print()
+  444:     print(
+  445:         '========== TARGET MODEL TRAINING TEST =========='
+  446:     )
+  447: 
+  448:     target_name = (
+  449:         'Target_Expense_Total_1D'
+  450:     )
+  451: 
+  452:     print(
+  453:         f'Target: {target_name}'
+  454:     )
+  455: 
+  456:     result = train_target_model(
+  457:         target_name
+  458:     )
+  459: 
+  460:     print()
+  461:     print(
+  462:         '========== TRAINING SUMMARY =========='
+  463:     )
+  464: 
+  465:     print(
+  466:         'Target:',
+  467:         result['target_name']
+  468:     )
+  469: 
+  470:     print(
+  471:         'Target task:',
+  472:         result['target_task']
+  473:     )
+  474: 
+  475:     print(
+  476:         'Target type:',
+  477:         result['target_type']
+  478:     )
+  479: 
+  480:     print(
+  481:         'Model type:',
+  482:         result['model_type']
+  483:     )
+  484: 
+  485:     print(
+  486:         'Algorithm:',
+  487:         result['algorithm']
+  488:     )
+  489: 
+  490:     print(
+  491:         'Class count:',
+  492:         result['class_count']
+  493:     )
+  494: 
+  495:     print(
+  496:         'Classes:',
+  497:         result['classes']
+  498:     )
+  499: 
+  500:     print(
+
+========== SEARCH: ml\training\dataset.py ==========
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:212:        key=lambda row: row['Date'],
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:213:    )
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:214:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:215:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:216:# =========================================================
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:217:# TARGET DATASET
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:218:# =========================================================
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:219:
+> C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:220:def build_target_dataset():
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:221:    """
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:222:    Build the complete future-oriented target dataset.
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:223:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:224:    Target construction is delegated to:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:225:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:226:        ml.targets.build
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:227:    """
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:228:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:229:    prepared_data = (
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:230:        get_model_prepared_data()
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:231:    )
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:232:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:233:    if not prepared_data:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:234:        return []
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:235:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:236:    target_dataset = (
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:237:        get_target_dataset(
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:238:            prepared_data
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:239:        )
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:240:    )
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:241:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:242:    validate_target_dataset(
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:243:        target_dataset
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:244:    )
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:245:
+        key=lambda row: row['Date'],
+    )
+
+
+# =========================================================
+# TARGET DATASET
+# =========================================================
+
+    """
+    Build the complete future-oriented target dataset.
+
+    Target construction is delegated to:
+
+        ml.targets.build
+    """
+
+    prepared_data = (
+        get_model_prepared_data()
+    )
+
+    if not prepared_data:
+        return []
+
+    target_dataset = (
+        get_target_dataset(
+            prepared_data
+        )
+    )
+
+    validate_target_dataset(
+        target_dataset
+    )
+
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:246:    return target_dataset
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:247:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:248:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:249:# =========================================================
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:250:# MERGE FEATURES + TARGETS
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:251:# =========================================================
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:252:
+> C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:253:def merge_feature_and_target_data(
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:254:    feature_dataset,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:255:    target_dataset,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:256:    target_name,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:257:):
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:258:    """
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:259:    Merge feature rows with one selected target.
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:260:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:261:    IMPORTANT:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:262:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:263:        Features are indexed by Date.
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:264:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:265:        Targets are also indexed by Date.
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:266:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:267:    Therefore:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:268:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:269:        Feature Date = T
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:270:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:271:        Target_XXX_1D = outcome at T+1
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:272:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:273:        Target_XXX_7D = outcome at T+7
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:274:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:275:        Target_XXX_8_15D = aggregate outcome
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:276:        from T+8 through T+15
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:277:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:278:    No row-position assumption is used.
+
+    return target_dataset
+
+
+# =========================================================
+# MERGE FEATURES + TARGETS
+# =========================================================
+
+    feature_dataset,
+    target_dataset,
+    target_name,
+):
+    """
+    Merge feature rows with one selected target.
+
+    IMPORTANT:
+
+        Features are indexed by Date.
+
+        Targets are also indexed by Date.
+
+    Therefore:
+
+        Feature Date = T
+
+        Target_XXX_1D = outcome at T+1
+
+        Target_XXX_7D = outcome at T+7
+
+        Target_XXX_8_15D = aggregate outcome
+        from T+8 through T+15
+
+    No row-position assumption is used.
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:327:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:328:    return merged
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:329:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:330:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:331:# =========================================================
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:332:# TARGET AVAILABILITY
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:333:# =========================================================
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:334:
+> C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:335:def filter_available_target_rows(
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:336:    dataset,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:337:    target_name,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:338:):
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:339:    """
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:340:    Keep only rows where the selected target is known.
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:341:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:342:    Future rows whose target cannot yet be observed are
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:343:    represented by NaN and must not enter supervised
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:344:    training.
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:345:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:346:    This is especially important for:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:347:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:348:        T+7
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:349:        T+8...15
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:350:        T+16...30
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:351:        T+1...30
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:352:    """
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:353:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:354:    validate_target_name(
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:355:        target_name
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:356:    )
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:357:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:358:    result = []
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:359:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\dataset.py:360:    for row in dataset:
+
+    return merged
+
+
+# =========================================================
+# TARGET AVAILABILITY
+# =========================================================
+
+    dataset,
+    target_name,
+):
+    """
+    Keep only rows where the selected target is known.
+
+    Future rows whose target cannot yet be observed are
+    represented by NaN and must not enter supervised
+    training.
+
+    This is especially important for:
+
+        T+7
+        T+8...15
+        T+16...30
+        T+1...30
+    """
+
+    validate_target_name(
+        target_name
+    )
+
+    result = []
+
+    for row in dataset:
+
+========== SEARCH: frontend\services\training_service.py ==========
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:5:from ml.models.registry import (
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:6:    REGISTRY_VALID,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:7:    load_active_model,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:8:    get_active_model_version,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:9:    get_latest_model_version,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:10:)
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:11:from ml.targets.build import get_target_names
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:12:from ml.targets.registry import get_target_task
+> C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:13:from ml.training.train import train_target_model
+from ml.models.registry import (
+    REGISTRY_VALID,
+    load_active_model,
+    get_active_model_version,
+    get_latest_model_version,
+)
+from ml.targets.build import get_target_names
+from ml.targets.registry import get_target_task
+from ml.evaluation.evaluate import evaluate_model
+
+from ml.training.continuous_learning_cycle import (
+    _next_model_version,
+    _build_candidate_metadata,
+    execute_continuous_learning_cycle,
+)
+
+
+def _is_expected_insufficient_data_error(exc):
+    message = str(exc).lower()
+
+    expected_patterns = (
+        'does not contain enough distinct classes for classification',
+        'this solver needs samples of at least 2 classes',
+        'only one class',
+        'classification metrics require at least two distinct classes in y_true',
+        'insufficient_training_variation',
+    )
+
+    return any(pattern in message for pattern in expected_patterns)
+
+def _metric_policy(task):
+    if task == 'regression':
+        return 'mae', 'minimize'
+> C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:14:from ml.evaluation.evaluate import evaluate_model
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:15:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:16:from ml.training.continuous_learning_cycle import (
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:17:    _next_model_version,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:18:    _build_candidate_metadata,
+    REGISTRY_VALID,
+    load_active_model,
+    get_active_model_version,
+    get_latest_model_version,
+)
+from ml.targets.build import get_target_names
+from ml.targets.registry import get_target_task
+from ml.training.train import train_target_model
+
+from ml.training.continuous_learning_cycle import (
+    _next_model_version,
+    _build_candidate_metadata,
+    execute_continuous_learning_cycle,
+)
+
+
+def _is_expected_insufficient_data_error(exc):
+    message = str(exc).lower()
+
+    expected_patterns = (
+        'does not contain enough distinct classes for classification',
+        'this solver needs samples of at least 2 classes',
+        'only one class',
+        'classification metrics require at least two distinct classes in y_true',
+        'insufficient_training_variation',
+    )
+
+    return any(pattern in message for pattern in expected_patterns)
+
+def _metric_policy(task):
+    if task == 'regression':
+        return 'mae', 'minimize'
+    return 'f1', 'maximize'
+> C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:19:    execute_continuous_learning_cycle,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:20:)
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:21:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:22:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:23:def _is_expected_insufficient_data_error(exc):
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:24:    message = str(exc).lower()
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:25:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:26:    expected_patterns = (
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:27:        'does not contain enough distinct classes for classification',
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:28:        'this solver needs samples of at least 2 classes',
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:29:        'only one class',
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:30:        'classification metrics require at least two distinct classes in y_true',
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:31:        'insufficient_training_variation',
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:32:    )
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:33:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:34:    return any(pattern in message for pattern in expected_patterns)
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:35:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:36:def _metric_policy(task):
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:37:    if task == 'regression':
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:38:        return 'mae', 'minimize'
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:39:    return 'f1', 'maximize'
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:40:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:41:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:42:def _flatten_evaluation(result, sample_count):
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:43:    flattened = dict(result or {})
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:44:    metrics = flattened.get('metrics') or {}
+from ml.targets.build import get_target_names
+from ml.targets.registry import get_target_task
+from ml.training.train import train_target_model
+from ml.evaluation.evaluate import evaluate_model
+
+from ml.training.continuous_learning_cycle import (
+    _next_model_version,
+    _build_candidate_metadata,
+)
+
+
+def _is_expected_insufficient_data_error(exc):
+    message = str(exc).lower()
+
+    expected_patterns = (
+        'does not contain enough distinct classes for classification',
+        'this solver needs samples of at least 2 classes',
+        'only one class',
+        'classification metrics require at least two distinct classes in y_true',
+        'insufficient_training_variation',
+    )
+
+    return any(pattern in message for pattern in expected_patterns)
+
+def _metric_policy(task):
+    if task == 'regression':
+        return 'mae', 'minimize'
+    return 'f1', 'maximize'
+
+
+def _flatten_evaluation(result, sample_count):
+    flattened = dict(result or {})
+    metrics = flattened.get('metrics') or {}
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:72:    return str(value)
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:73:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:74:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:75:def _process_target(target_name):
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:76:    task = get_target_task(target_name)
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:77:    primary_metric, direction = _metric_policy(task)
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:78:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:79:    try:
+> C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:80:        training_result = train_target_model(target_name)
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:81:    except ValueError as exc:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:82:        if not _is_expected_insufficient_data_error(exc):
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:83:            raise
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:84:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:85:        return {
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:86:            'target_name': target_name,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:87:            'task': task,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:88:            'training_rows': 0,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:89:            'test_rows': 0,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:90:            'status': 'insufficient_data',
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:91:            'saved': False,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:92:            'activated': False,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:93:            'reason': str(exc),
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:94:        }
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:95:    try:
+    return str(value)
+
+
+def _process_target(target_name):
+    task = get_target_task(target_name)
+    primary_metric, direction = _metric_policy(task)
+
+    try:
+    except ValueError as exc:
+        if not _is_expected_insufficient_data_error(exc):
+            raise
+
+        return {
+            'target_name': target_name,
+            'task': task,
+            'training_rows': 0,
+            'test_rows': 0,
+            'status': 'insufficient_data',
+            'saved': False,
+            'activated': False,
+            'reason': str(exc),
+        }
+    try:
+            candidate_evaluation = evaluate_model(
+                training_result=training_result
+            )
+    except ValueError as exc:
+            if not _is_expected_insufficient_data_error(exc):
+                raise
+
+            candidate_evaluation = {
+                'evaluation_status': 'evaluation_unavailable',
+                'evaluation_valid': False,
+> C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:96:            candidate_evaluation = evaluate_model(
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:97:                training_result=training_result
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:98:            )
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:99:    except ValueError as exc:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:100:            if not _is_expected_insufficient_data_error(exc):
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:101:                raise
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:102:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:103:            candidate_evaluation = {
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:104:                'evaluation_status': 'evaluation_unavailable',
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:105:                'evaluation_valid': False,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:106:                'metrics': {},
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:107:                'evaluation_error': str(exc),
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:108:            }
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:109:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:110:    sample_count = int(training_result.get('test_rows') or 0)
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:111:    candidate_result = _flatten_evaluation(candidate_evaluation, sample_count)
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:112:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:113:    base = {
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:114:        'target_name': target_name,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:115:        'task': task,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:116:        'training_rows': training_result.get('training_rows', 0),
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:117:        'test_rows': sample_count,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:118:        'evaluation_status': candidate_evaluation.get('evaluation_status'),
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:119:        'metrics': candidate_evaluation.get('metrics'),
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:120:        'primary_metric': primary_metric,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:121:        'saved': False,
+            'training_rows': 0,
+            'test_rows': 0,
+            'status': 'insufficient_data',
+            'saved': False,
+            'activated': False,
+            'reason': str(exc),
+        }
+    try:
+                training_result=training_result
+            )
+    except ValueError as exc:
+            if not _is_expected_insufficient_data_error(exc):
+                raise
+
+            candidate_evaluation = {
+                'evaluation_status': 'evaluation_unavailable',
+                'evaluation_valid': False,
+                'metrics': {},
+                'evaluation_error': str(exc),
+            }
+
+    sample_count = int(training_result.get('test_rows') or 0)
+    candidate_result = _flatten_evaluation(candidate_evaluation, sample_count)
+
+    base = {
+        'target_name': target_name,
+        'task': task,
+        'training_rows': training_result.get('training_rows', 0),
+        'test_rows': sample_count,
+        'evaluation_status': candidate_evaluation.get('evaluation_status'),
+        'metrics': candidate_evaluation.get('metrics'),
+        'primary_metric': primary_metric,
+        'saved': False,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:161:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:162:                baseline_training = dict(
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:163:                    training_result
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:164:                )
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:165:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:166:                baseline_training['model'] = active['model']
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:167:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:168:                try:
+> C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:169:                    baseline_evaluation = evaluate_model(
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:170:                        training_result=baseline_training
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:171:                    )
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:172:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:173:                    current_result = _flatten_evaluation(
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:174:                        baseline_evaluation,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:175:                        sample_count,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:176:                    )
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:177:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:178:                except Exception as exc:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:179:                    current_result = {
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:180:                        'evaluation_valid': False,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:181:                        'evaluation_status': 'active_model_evaluation_unavailable',
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:182:                        'evaluation_error': str(exc),
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:183:                    }
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:184:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:185:            else:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:186:                current_result = {
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:187:                    'evaluation_valid': False,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:188:                    'evaluation_status': 'feature_schema_changed',
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:189:                }
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:190:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:191:        else:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:192:            current_result = {
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:193:                'evaluation_valid': False,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:194:                'evaluation_status': 'active_model_unavailable',
+
+                baseline_training = dict(
+                    training_result
+                )
+
+                baseline_training['model'] = active['model']
+
+                try:
+                        training_result=baseline_training
+                    )
+
+                    current_result = _flatten_evaluation(
+                        baseline_evaluation,
+                        sample_count,
+                    )
+
+                except Exception as exc:
+                    current_result = {
+                        'evaluation_valid': False,
+                        'evaluation_status': 'active_model_evaluation_unavailable',
+                        'evaluation_error': str(exc),
+                    }
+
+            else:
+                current_result = {
+                    'evaluation_valid': False,
+                    'evaluation_status': 'feature_schema_changed',
+                }
+
+        else:
+            current_result = {
+                'evaluation_valid': False,
+                'evaluation_status': 'active_model_unavailable',
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:300:            'training_target_has_variation'
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:301:        ),
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:302:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:303:        # Version creation time
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:304:        'trained_at': datetime.now(timezone.utc).isoformat(),
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:305:    })
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:306:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:307:
+> C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:308:    result = execute_continuous_learning_cycle(
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:309:        current_result=current_result,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:310:        candidate_result=candidate_result,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:311:        candidate_model=training_result['model'],
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:312:        candidate_metadata=metadata,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:313:        primary_metric=primary_metric,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:314:        direction=direction,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:315:        minimum_improvement=0.0,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:316:        minimum_sample_count=1,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:317:        current_model_version=current_version,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:318:        delete_current_model_after_activation=(
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:319:            delete_current_model_after_activation
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:320:        ),
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:321:    )
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:322:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:323:    decision = result.get('decision')
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:324:    status = 'failed' if result.get('status') == 'failed' else (
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:325:        'activated' if result.get('activated') else (
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:326:            'saved_not_activated' if result.get('saved') else 'rejected'
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:327:        )
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:328:    )
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:329:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:330:    return {
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:331:        **base,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:332:        'status': status,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\frontend\services\training_service.py:333:        'saved': bool(result.get('saved')),
+            'training_target_has_variation'
+        ),
+
+        # Version creation time
+        'trained_at': datetime.now(timezone.utc).isoformat(),
+    })
+
+
+        current_result=current_result,
+        candidate_result=candidate_result,
+        candidate_model=training_result['model'],
+        candidate_metadata=metadata,
+        primary_metric=primary_metric,
+        direction=direction,
+        minimum_improvement=0.0,
+        minimum_sample_count=1,
+        current_model_version=current_version,
+        delete_current_model_after_activation=(
+            delete_current_model_after_activation
+        ),
+    )
+
+    decision = result.get('decision')
+    status = 'failed' if result.get('status') == 'failed' else (
+        'activated' if result.get('activated') else (
+            'saved_not_activated' if result.get('saved') else 'rejected'
+        )
+    )
+
+    return {
+        **base,
+        'status': status,
+        'saved': bool(result.get('saved')),
+
+========== SEARCH: ml\training\continuous_learning_cycle.py ==========
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:12:    CANDIDATE_NOT_EVALUATED,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:13:    CANDIDATE_SAVED_NOT_ACTIVATED,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:14:    IMPROVEMENT_MINIMIZE,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:15:    IMPROVEMENT_MAXIMIZE,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:16:    run_continuous_learning_cycle,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:17:)
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:18:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:19:from ml.training.train import (
+> C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:20:    train_target_model,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:21:)
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:22:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:23:from ml.evaluation.evaluate import (
+    CANDIDATE_NOT_EVALUATED,
+    CANDIDATE_SAVED_NOT_ACTIVATED,
+    IMPROVEMENT_MINIMIZE,
+    IMPROVEMENT_MAXIMIZE,
+    run_continuous_learning_cycle,
+)
+
+from ml.training.train import (
+)
+
+from ml.evaluation.evaluate import (
+    evaluate_model,
+)
+
+from ml.models.registry import (
+    REGISTRY_VALID,
+    save_registered_model,
+    activate_registered_model,
+    get_active_model_version,
+    delete_registered_model,
+)
+
+
+# ==========================================================
+# CYCLE STATUS
+# ==========================================================
+
+CYCLE_VALID = 'valid'
+
+CYCLE_REJECTED = 'rejected'
+
+CYCLE_FAILED = 'failed'
+
+> C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:24:    evaluate_model,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:25:)
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:26:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:27:from ml.models.registry import (
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:28:    REGISTRY_VALID,
+    run_continuous_learning_cycle,
+)
+
+from ml.training.train import (
+    train_target_model,
+)
+
+from ml.evaluation.evaluate import (
+)
+
+from ml.models.registry import (
+    REGISTRY_VALID,
+    save_registered_model,
+    activate_registered_model,
+    get_active_model_version,
+    delete_registered_model,
+)
+
+
+# ==========================================================
+# CYCLE STATUS
+# ==========================================================
+
+CYCLE_VALID = 'valid'
+
+CYCLE_REJECTED = 'rejected'
+
+CYCLE_FAILED = 'failed'
+
+
+# ==========================================================
+# BASIC VALIDATION
+# ==========================================================
+> C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:29:    save_registered_model,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:30:    activate_registered_model,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:31:    get_active_model_version,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:32:    delete_registered_model,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:33:)
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:34:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:35:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:36:# ==========================================================
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:37:# CYCLE STATUS
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:38:# ==========================================================
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:39:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:40:CYCLE_VALID = 'valid'
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:41:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:42:CYCLE_REJECTED = 'rejected'
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:43:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:44:CYCLE_FAILED = 'failed'
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:45:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:46:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:47:# ==========================================================
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:48:# BASIC VALIDATION
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:49:# ==========================================================
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:50:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:51:def _validate_model(
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:52:    model,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:53:):
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:54:    """
+)
+
+from ml.evaluation.evaluate import (
+    evaluate_model,
+)
+
+from ml.models.registry import (
+    REGISTRY_VALID,
+    activate_registered_model,
+    get_active_model_version,
+    delete_registered_model,
+)
+
+
+# ==========================================================
+# CYCLE STATUS
+# ==========================================================
+
+CYCLE_VALID = 'valid'
+
+CYCLE_REJECTED = 'rejected'
+
+CYCLE_FAILED = 'failed'
+
+
+# ==========================================================
+# BASIC VALIDATION
+# ==========================================================
+
+def _validate_model(
+    model,
+):
+    """
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:364:    current_model_version=None,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:365:    registry_dir=None,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:366:):
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:367:    """
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:368:    Execute one real continuous-learning training cycle.
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:369:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:370:    Architecture:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:371:
+> C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:372:        train_target_model()
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:373:                ↓
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:374:        candidate training_result
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:375:                ↓
+    current_model_version=None,
+    registry_dir=None,
+):
+    """
+    Execute one real continuous-learning training cycle.
+
+    Architecture:
+
+                ↓
+        candidate training_result
+                ↓
+        evaluate_model()
+                ↓
+        candidate evaluation
+                ↓
+        execute_continuous_learning_cycle()
+                ↓
+        save / activate
+
+    IMPORTANT:
+
+        This function does NOT recreate the training pipeline.
+
+        It reuses the existing training and evaluation
+        components.
+
+        It also does NOT make the accept/reject decision
+        itself.
+
+        The decision remains owned by
+        run_continuous_learning_cycle().
+    """
+
+> C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:376:        evaluate_model()
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:377:                ↓
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:378:        candidate evaluation
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:379:                ↓
+    Execute one real continuous-learning training cycle.
+
+    Architecture:
+
+        train_target_model()
+                ↓
+        candidate training_result
+                ↓
+                ↓
+        candidate evaluation
+                ↓
+        execute_continuous_learning_cycle()
+                ↓
+        save / activate
+
+    IMPORTANT:
+
+        This function does NOT recreate the training pipeline.
+
+        It reuses the existing training and evaluation
+        components.
+
+        It also does NOT make the accept/reject decision
+        itself.
+
+        The decision remains owned by
+        run_continuous_learning_cycle().
+    """
+
+    if not target_name:
+
+        raise ValueError(
+            'target_name is required.'
+> C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:380:        execute_continuous_learning_cycle()
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:381:                ↓
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:382:        save / activate
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:383:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:384:    IMPORTANT:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:385:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:386:        This function does NOT recreate the training pipeline.
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:387:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:388:        It reuses the existing training and evaluation
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:389:        components.
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:390:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:391:        It also does NOT make the accept/reject decision
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:392:        itself.
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:393:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:394:        The decision remains owned by
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:395:        run_continuous_learning_cycle().
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:396:    """
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:397:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:398:    if not target_name:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:399:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:400:        raise ValueError(
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:401:            'target_name is required.'
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:402:        )
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:403:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:404:    if not primary_metric:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:405:
+        train_target_model()
+                ↓
+        candidate training_result
+                ↓
+        evaluate_model()
+                ↓
+        candidate evaluation
+                ↓
+                ↓
+        save / activate
+
+    IMPORTANT:
+
+        This function does NOT recreate the training pipeline.
+
+        It reuses the existing training and evaluation
+        components.
+
+        It also does NOT make the accept/reject decision
+        itself.
+
+        The decision remains owned by
+        run_continuous_learning_cycle().
+    """
+
+    if not target_name:
+
+        raise ValueError(
+            'target_name is required.'
+        )
+
+    if not primary_metric:
+
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:406:        raise ValueError(
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:407:            'primary_metric is required.'
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:408:        )
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:409:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:410:    # ======================================================
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:411:    # 1. TRAIN CANDIDATE
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:412:    # ======================================================
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:413:
+> C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:414:    training_result = train_target_model(
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:415:        target_name
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:416:    )
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:417:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:418:    if not isinstance(
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:419:        training_result,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:420:        dict,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:421:    ):
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:422:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:423:        raise ValueError(
+        raise ValueError(
+            'primary_metric is required.'
+        )
+
+    # ======================================================
+    # 1. TRAIN CANDIDATE
+    # ======================================================
+
+        target_name
+    )
+
+    if not isinstance(
+        training_result,
+        dict,
+    ):
+
+        raise ValueError(
+            'train_target_model() returned an invalid result.'
+        )
+
+    if 'model' not in training_result:
+
+        raise ValueError(
+            'Training result does not contain a model.'
+        )
+
+    candidate_model = training_result[
+        'model'
+    ]
+
+    _validate_model(
+        candidate_model
+    )
+> C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:424:            'train_target_model() returned an invalid result.'
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:425:        )
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:426:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:427:    if 'model' not in training_result:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:428:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:429:        raise ValueError(
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:430:            'Training result does not contain a model.'
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:431:        )
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:432:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:433:    candidate_model = training_result[
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:434:        'model'
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:435:    ]
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:436:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:437:    _validate_model(
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:438:        candidate_model
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:439:    )
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:440:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:441:    # ======================================================
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:442:    # 2. EVALUATE CANDIDATE
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:443:    # ======================================================
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:444:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:445:    candidate_result = None
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:446:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:447:    try:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:448:
+    )
+
+    if not isinstance(
+        training_result,
+        dict,
+    ):
+
+        raise ValueError(
+        )
+
+    if 'model' not in training_result:
+
+        raise ValueError(
+            'Training result does not contain a model.'
+        )
+
+    candidate_model = training_result[
+        'model'
+    ]
+
+    _validate_model(
+        candidate_model
+    )
+
+    # ======================================================
+    # 2. EVALUATE CANDIDATE
+    # ======================================================
+
+    candidate_result = None
+
+    try:
+
+        candidate_result = evaluate_model(
+> C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:449:        candidate_result = evaluate_model(
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:450:            training_result=training_result,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:451:        )
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:452:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:453:    except ValueError as exc:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:454:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:455:        message = str(
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:456:            exc
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:457:        )
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:458:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:459:        evaluation_unavailable_messages = (
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:460:            'No test features are available',
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:461:            'No test targets are available',
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:462:            'Test dataset contains fewer rows',
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:463:        )
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:464:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:465:        if not message.startswith(
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:466:            evaluation_unavailable_messages
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:467:        ):
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:468:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:469:            raise
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:470:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:471:        # --------------------------------------------------
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:472:        # Evaluation is unavailable.
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:473:        #
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:474:        # This is intentionally represented as an explicit
+    # ======================================================
+    # 2. EVALUATE CANDIDATE
+    # ======================================================
+
+    candidate_result = None
+
+    try:
+
+            training_result=training_result,
+        )
+
+    except ValueError as exc:
+
+        message = str(
+            exc
+        )
+
+        evaluation_unavailable_messages = (
+            'No test features are available',
+            'No test targets are available',
+            'Test dataset contains fewer rows',
+        )
+
+        if not message.startswith(
+            evaluation_unavailable_messages
+        ):
+
+            raise
+
+        # --------------------------------------------------
+        # Evaluation is unavailable.
+        #
+        # This is intentionally represented as an explicit
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:511:        candidate_version=candidate_model_version,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:512:        evaluation_result=candidate_result,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:513:    )
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:514:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:515:    # ======================================================
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:516:    # 5. EXECUTE DECISION + REGISTRY OPERATIONS
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:517:    # ======================================================
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:518:
+> C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:519:    return execute_continuous_learning_cycle(
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:520:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:521:        current_result=current_result,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:522:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:523:        candidate_result=candidate_result,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:524:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:525:        candidate_model=candidate_model,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:526:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:527:        candidate_metadata=candidate_metadata,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:528:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:529:        primary_metric=primary_metric,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:530:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:531:        direction=direction,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:532:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:533:        minimum_improvement=minimum_improvement,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:534:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:535:        minimum_sample_count=minimum_sample_count,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:536:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:537:        current_model_version=current_model_version,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:538:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:539:        registry_dir=registry_dir,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:540:    )
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:541:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:542:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:543:# ==========================================================
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:544:# EXECUTE ONE CONTINUOUS-LEARNING CYCLE
+        candidate_version=candidate_model_version,
+        evaluation_result=candidate_result,
+    )
+
+    # ======================================================
+    # 5. EXECUTE DECISION + REGISTRY OPERATIONS
+    # ======================================================
+
+
+        current_result=current_result,
+
+        candidate_result=candidate_result,
+
+        candidate_model=candidate_model,
+
+        candidate_metadata=candidate_metadata,
+
+        primary_metric=primary_metric,
+
+        direction=direction,
+
+        minimum_improvement=minimum_improvement,
+
+        minimum_sample_count=minimum_sample_count,
+
+        current_model_version=current_model_version,
+
+        registry_dir=registry_dir,
+    )
+
+
+# ==========================================================
+# EXECUTE ONE CONTINUOUS-LEARNING CYCLE
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:545:# ==========================================================
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:546:
+> C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:547:def execute_continuous_learning_cycle(
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:548:    current_result,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:549:    candidate_result,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:550:    candidate_model,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:551:    candidate_metadata,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:552:    primary_metric,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:553:    direction,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:554:    minimum_improvement=0.0,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:555:    minimum_sample_count=1,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:556:    current_model_version=None,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:557:    delete_current_model_after_activation=False,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:558:    registry_dir=None,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:559:):
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:560:    """
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:561:    Execute one complete continuous-learning cycle.
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:562:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:563:    Responsibilities:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:564:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:565:        1. Evaluate the candidate.
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:566:        2. Decide whether it should be saved.
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:567:        3. Save it when allowed.
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:568:        4. Activate it only when explicitly allowed.
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:569:        5. Never activate a candidate that was rejected.
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:570:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:571:    IMPORTANT:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:572:
+        registry_dir=registry_dir,
+    )
+
+
+# ==========================================================
+# EXECUTE ONE CONTINUOUS-LEARNING CYCLE
+# ==========================================================
+
+    current_result,
+    candidate_result,
+    candidate_model,
+    candidate_metadata,
+    primary_metric,
+    direction,
+    minimum_improvement=0.0,
+    minimum_sample_count=1,
+    current_model_version=None,
+    delete_current_model_after_activation=False,
+    registry_dir=None,
+):
+    """
+    Execute one complete continuous-learning cycle.
+
+    Responsibilities:
+
+        1. Evaluate the candidate.
+        2. Decide whether it should be saved.
+        3. Save it when allowed.
+        4. Activate it only when explicitly allowed.
+        5. Never activate a candidate that was rejected.
+
+    IMPORTANT:
+
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:679:        }
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:680:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:681:    # ======================================================
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:682:    # 3. SAVE CANDIDATE
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:683:    # ======================================================
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:684:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:685:    try:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:686:
+> C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:687:        save_result = save_registered_model(
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:688:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:689:            model=candidate_model,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:690:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:691:            metadata=candidate_metadata,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:692:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:693:            registry_dir=registry_dir,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:694:        )
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:695:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:696:        _validate_registry_result(
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:697:            save_result,
+        }
+
+    # ======================================================
+    # 3. SAVE CANDIDATE
+    # ======================================================
+
+    try:
+
+
+            model=candidate_model,
+
+            metadata=candidate_metadata,
+
+            registry_dir=registry_dir,
+        )
+
+        _validate_registry_result(
+            save_result,
+            'save_registered_model',
+        )
+
+    except Exception as exc:
+
+        return {
+
+            'status':
+                CYCLE_FAILED,
+
+            'decision':
+                decision.get(
+                    'decision'
+                ),
+
+> C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:698:            'save_registered_model',
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:699:        )
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:700:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:701:    except Exception as exc:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:702:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:703:        return {
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:704:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:705:            'status':
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:706:                CYCLE_FAILED,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:707:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:708:            'decision':
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:709:                decision.get(
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:710:                    'decision'
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:711:                ),
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:712:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:713:            'reason':
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:714:                (
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:715:                    'Continuous-learning decision succeeded, '
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:716:                    'but candidate model could not be saved '
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:717:                    'to the registry.'
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:718:                ),
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:719:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:720:            'error':
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:721:                str(exc),
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:722:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:723:            'target_name':
+
+            metadata=candidate_metadata,
+
+            registry_dir=registry_dir,
+        )
+
+        _validate_registry_result(
+            save_result,
+        )
+
+    except Exception as exc:
+
+        return {
+
+            'status':
+                CYCLE_FAILED,
+
+            'decision':
+                decision.get(
+                    'decision'
+                ),
+
+            'reason':
+                (
+                    'Continuous-learning decision succeeded, '
+                    'but candidate model could not be saved '
+                    'to the registry.'
+                ),
+
+            'error':
+                str(exc),
+
+            'target_name':
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1080:        'feature_names':
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1081:            feature_names,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1082:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1083:        'version':
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1084:            'v1.0.0',
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1085:    }
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1086:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1087:    from ml.models.registry import (
+> C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1088:        save_registered_model,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1089:        activate_registered_model,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1090:    )
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1091:
+        'feature_names':
+            feature_names,
+
+        'version':
+            'v1.0.0',
+    }
+
+    from ml.models.registry import (
+        activate_registered_model,
+    )
+
+    save_registered_model(
+        current_model,
+        current_metadata,
+        registry_dir,
+    )
+
+    activate_registered_model(
+        target_name,
+        'v1.0.0',
+        registry_dir,
+    )
+
+    # ======================================================
+    # CREATE BETTER CANDIDATE
+    # ======================================================
+
+    candidate_model = LinearRegression()
+
+    candidate_model.fit(
+        [
+            [1.0, 2.0],
+            [2.0, 3.0],
+> C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1092:    save_registered_model(
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1093:        current_model,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1094:        current_metadata,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1095:        registry_dir,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1096:    )
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1097:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1098:    activate_registered_model(
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1099:        target_name,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1100:        'v1.0.0',
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1101:        registry_dir,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1102:    )
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1103:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1104:    # ======================================================
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1105:    # CREATE BETTER CANDIDATE
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1106:    # ======================================================
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1107:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1108:    candidate_model = LinearRegression()
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1109:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1110:    candidate_model.fit(
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1111:        [
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1112:            [1.0, 2.0],
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1113:            [2.0, 3.0],
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1114:            [3.0, 4.0],
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1115:            [4.0, 5.0],
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1116:        ],
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1117:        [
+            'v1.0.0',
+    }
+
+    from ml.models.registry import (
+        save_registered_model,
+        activate_registered_model,
+    )
+
+        current_model,
+        current_metadata,
+        registry_dir,
+    )
+
+    activate_registered_model(
+        target_name,
+        'v1.0.0',
+        registry_dir,
+    )
+
+    # ======================================================
+    # CREATE BETTER CANDIDATE
+    # ======================================================
+
+    candidate_model = LinearRegression()
+
+    candidate_model.fit(
+        [
+            [1.0, 2.0],
+            [2.0, 3.0],
+            [3.0, 4.0],
+            [4.0, 5.0],
+        ],
+        [
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1181:        'sample_count':
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1182:            120,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1183:    }
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1184:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1185:    # ======================================================
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1186:    # EXECUTE
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1187:    # ======================================================
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1188:
+> C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1189:    result = execute_continuous_learning_cycle(
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1190:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1191:        current_result=current_result,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1192:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1193:        candidate_result=candidate_result,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1194:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1195:        candidate_model=candidate_model,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1196:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1197:        candidate_metadata=candidate_metadata,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1198:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1199:        primary_metric='mae',
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1200:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1201:        direction=IMPROVEMENT_MINIMIZE,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1202:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1203:        minimum_improvement=1.0,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1204:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1205:        minimum_sample_count=10,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1206:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1207:        current_model_version='v1.0.0',
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1208:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1209:        registry_dir=registry_dir,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1210:    )
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1211:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1212:    print()
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1213:    print(
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1214:        '========== CYCLE RESULT =========='
+        'sample_count':
+            120,
+    }
+
+    # ======================================================
+    # EXECUTE
+    # ======================================================
+
+
+        current_result=current_result,
+
+        candidate_result=candidate_result,
+
+        candidate_model=candidate_model,
+
+        candidate_metadata=candidate_metadata,
+
+        primary_metric='mae',
+
+        direction=IMPROVEMENT_MINIMIZE,
+
+        minimum_improvement=1.0,
+
+        minimum_sample_count=10,
+
+        current_model_version='v1.0.0',
+
+        registry_dir=registry_dir,
+    )
+
+    print()
+    print(
+        '========== CYCLE RESULT =========='
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1307:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1308:        'mae':
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1309:            None,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1310:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1311:        'sample_count':
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1312:            0,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1313:    }
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1314:
+> C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1315:    invalid_result = execute_continuous_learning_cycle(
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1316:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1317:        current_result=current_result,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1318:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1319:        candidate_result=invalid_candidate_result,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1320:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1321:        candidate_model=invalid_candidate_model,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1322:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1323:        candidate_metadata=invalid_candidate_metadata,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1324:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1325:        primary_metric='mae',
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1326:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1327:        direction=IMPROVEMENT_MINIMIZE,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1328:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1329:        minimum_improvement=1.0,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1330:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1331:        minimum_sample_count=10,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1332:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1333:        current_model_version='v2.0.0',
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1334:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1335:        registry_dir=registry_dir,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1336:    )
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1337:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1338:    print()
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1339:    print(
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1340:        '========== INVALID CANDIDATE RESULT =========='
+
+        'mae':
+            None,
+
+        'sample_count':
+            0,
+    }
+
+
+        current_result=current_result,
+
+        candidate_result=invalid_candidate_result,
+
+        candidate_model=invalid_candidate_model,
+
+        candidate_metadata=invalid_candidate_metadata,
+
+        primary_metric='mae',
+
+        direction=IMPROVEMENT_MINIMIZE,
+
+        minimum_improvement=1.0,
+
+        minimum_sample_count=10,
+
+        current_model_version='v2.0.0',
+
+        registry_dir=registry_dir,
+    )
+
+    print()
+    print(
+        '========== INVALID CANDIDATE RESULT =========='
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1392:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1393:    recovery_metadata['version'] = 'v4.0.0'
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1394:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1395:    unevaluable_current_result = {
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1396:        'evaluation_valid': False,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1397:        'evaluation_status': 'active_model_evaluation_unavailable',
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1398:    }
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1399:
+> C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1400:    recovery_result = execute_continuous_learning_cycle(
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1401:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1402:        current_result=unevaluable_current_result,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1403:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1404:        candidate_result=candidate_result,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1405:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1406:        candidate_model=candidate_model,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1407:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1408:        candidate_metadata=recovery_metadata,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1409:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1410:        primary_metric='mae',
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1411:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1412:        direction=IMPROVEMENT_MINIMIZE,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1413:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1414:        minimum_improvement=1.0,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1415:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1416:        minimum_sample_count=10,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1417:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1418:        current_model_version='v2.0.0',
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1419:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1420:        delete_current_model_after_activation=True,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1421:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1422:        registry_dir=registry_dir,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1423:    )
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1424:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1425:    print()
+
+    recovery_metadata['version'] = 'v4.0.0'
+
+    unevaluable_current_result = {
+        'evaluation_valid': False,
+        'evaluation_status': 'active_model_evaluation_unavailable',
+    }
+
+
+        current_result=unevaluable_current_result,
+
+        candidate_result=candidate_result,
+
+        candidate_model=candidate_model,
+
+        candidate_metadata=recovery_metadata,
+
+        primary_metric='mae',
+
+        direction=IMPROVEMENT_MINIMIZE,
+
+        minimum_improvement=1.0,
+
+        minimum_sample_count=10,
+
+        current_model_version='v2.0.0',
+
+        delete_current_model_after_activation=True,
+
+        registry_dir=registry_dir,
+    )
+
+    print()
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1462:    # ======================================================
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1463:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1464:    both_unevaluable_metadata = dict(
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1465:        recovery_metadata
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1466:    )
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1467:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1468:    both_unevaluable_metadata['version'] = 'v5.0.0'
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1469:
+> C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1470:    both_unevaluable_result = execute_continuous_learning_cycle(
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1471:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1472:        current_result={
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1473:            'evaluation_valid': False,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1474:            'evaluation_status': 'active_model_evaluation_unavailable',
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1475:        },
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1476:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1477:        candidate_result={
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1478:            'evaluation_valid': False,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1479:            'evaluation_status': 'evaluation_unavailable',
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1480:            'sample_count': 0,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1481:        },
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1482:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1483:        candidate_model=candidate_model,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1484:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1485:        candidate_metadata=both_unevaluable_metadata,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1486:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1487:        primary_metric='mae',
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1488:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1489:        direction=IMPROVEMENT_MINIMIZE,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1490:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1491:        minimum_improvement=1.0,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1492:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1493:        minimum_sample_count=10,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1494:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1495:        current_model_version='v4.0.0',
+    # ======================================================
+
+    both_unevaluable_metadata = dict(
+        recovery_metadata
+    )
+
+    both_unevaluable_metadata['version'] = 'v5.0.0'
+
+
+        current_result={
+            'evaluation_valid': False,
+            'evaluation_status': 'active_model_evaluation_unavailable',
+        },
+
+        candidate_result={
+            'evaluation_valid': False,
+            'evaluation_status': 'evaluation_unavailable',
+            'sample_count': 0,
+        },
+
+        candidate_model=candidate_model,
+
+        candidate_metadata=both_unevaluable_metadata,
+
+        primary_metric='mae',
+
+        direction=IMPROVEMENT_MINIMIZE,
+
+        minimum_improvement=1.0,
+
+        minimum_sample_count=10,
+
+        current_model_version='v4.0.0',
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1533:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1534:    bootstrap_metadata = dict(
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1535:        candidate_metadata
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1536:    )
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1537:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1538:    bootstrap_metadata['target_name'] = bootstrap_target
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1539:    bootstrap_metadata['version'] = 'v1.0.0'
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1540:
+> C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1541:    bootstrap_result = execute_continuous_learning_cycle(
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1542:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1543:        current_result=None,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1544:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1545:        candidate_result={
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1546:            'evaluation_valid': False,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1547:            'evaluation_status': 'evaluation_unavailable',
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1548:            'sample_count': 0,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1549:        },
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1550:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1551:        candidate_model=candidate_model,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1552:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1553:        candidate_metadata=bootstrap_metadata,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1554:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1555:        primary_metric='mae',
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1556:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1557:        direction=IMPROVEMENT_MINIMIZE,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1558:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1559:        minimum_improvement=1.0,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1560:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1561:        minimum_sample_count=10,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1562:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1563:        current_model_version=None,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1564:
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1565:        registry_dir=registry_dir,
+  C:\Users\tech\Desktop\Personal Behavior and Life Intelligence System\ml\training\continuous_learning_cycle.py:1566:    )
+
+    bootstrap_metadata = dict(
+        candidate_metadata
+    )
+
+    bootstrap_metadata['target_name'] = bootstrap_target
+    bootstrap_metadata['version'] = 'v1.0.0'
+
+
+        current_result=None,
+
+        candidate_result={
+            'evaluation_valid': False,
+            'evaluation_status': 'evaluation_unavailable',
+            'sample_count': 0,
+        },
+
+        candidate_model=candidate_model,
+
+        candidate_metadata=bootstrap_metadata,
+
+        primary_metric='mae',
+
+        direction=IMPROVEMENT_MINIMIZE,
+
+        minimum_improvement=1.0,
+
+        minimum_sample_count=10,
+
+        current_model_version=None,
+
+        registry_dir=registry_dir,
+    )

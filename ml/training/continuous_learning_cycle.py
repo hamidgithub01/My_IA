@@ -424,14 +424,14 @@ def run_continuous_learning_training_cycle(
             'train_target_model() returned an invalid result.'
         )
 
-    if 'model' not in training_result:
+    if 'production_model' not in training_result:
 
         raise ValueError(
-            'Training result does not contain a model.'
+            'Training result does not contain a production model.'
         )
 
     candidate_model = training_result[
-        'model'
+        'production_model'
     ]
 
     _validate_model(
