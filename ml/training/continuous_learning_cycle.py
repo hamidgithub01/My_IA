@@ -222,15 +222,24 @@ def _next_model_version(
 # ==========================================================
 
 
+
 def _build_candidate_metadata(
     training_result,
     candidate_version,
     evaluation_result=None,
+    primary_metric=None,
+    direction=None,
 ):
     """
     Build registry metadata from the training result
     and its corresponding candidate evaluation.
+
+    Preserve nested evaluation metadata while also
+    providing flattened fields required by the UI
+    and evaluation services.
     """
+
+    from datetime import datetime, timezone
 
     required_fields = [
         'target_name',
@@ -248,107 +257,163 @@ def _build_candidate_metadata(
     ]
 
     if missing_fields:
-
         raise ValueError(
             'Training result is missing required metadata '
             f'fields: {missing_fields}'
         )
 
+    evaluation = (
+        evaluation_result
+        if isinstance(evaluation_result, dict)
+        else {}
+    )
+
+    metrics = evaluation.get('metrics')
+
+    if not isinstance(metrics, dict):
+        metrics = {}
+
+    evaluation_valid = (
+        evaluation.get('evaluation_valid') is True
+    )
+
+    evaluation_status = evaluation.get(
+        'evaluation_status',
+        evaluation.get('status', 'not_evaluated'),
+    )
+
+    actual_test_rows = evaluation.get(
+        'actual_test_rows'
+    )
+
+    sample_count = evaluation.get(
+        'actual_test_rows',
+        evaluation.get(
+            'testing_rows',
+            evaluation.get('sample_count', 0),
+        ),
+    )
+
+    evaluated_at = None
+
+    if (
+        evaluation_valid
+        and metrics
+        and isinstance(sample_count, int)
+        and not isinstance(sample_count, bool)
+        and sample_count > 0
+    ):
+        evaluated_at = datetime.now(
+            timezone.utc
+        ).isoformat()
+
+    training_dates = evaluation.get(
+        'training_dates'
+    ) or []
+
+    testing_dates = evaluation.get(
+        'testing_dates'
+    ) or []
+
+    def _get_date_boundary(values, operation):
+        if not values:
+            return None
+
+        try:
+            return operation(values).isoformat()
+
+        except (TypeError, ValueError, AttributeError):
+            return None
+
     evaluation_metadata = {
-        'status': 'not_evaluated',
-        'evaluation_valid': False,
-        'metrics': None,
-        'sample_count': 0,
-        'evaluated_at': None,
+        'status': evaluation_status,
+        'evaluation_valid': evaluation_valid,
+        'metrics': metrics or None,
+        'sample_count': sample_count,
+        'evaluated_at': evaluated_at,
     }
-
-    if isinstance(evaluation_result, dict):
-
-        evaluation_metadata.update({
-
-            'status':
-                evaluation_result.get(
-                    'evaluation_status',
-                    evaluation_result.get(
-                        'status',
-                        'unknown',
-                    ),
-                ),
-
-            'evaluation_valid':
-                evaluation_result.get(
-                    'evaluation_valid',
-                    False,
-                ),
-
-            'metrics':
-                evaluation_result.get(
-                    'metrics'
-                ),
-
-            'sample_count':
-                evaluation_result.get(
-                    'actual_test_rows',
-                    evaluation_result.get(
-                        'testing_rows',
-                        evaluation_result.get(
-                            'sample_count',
-                            0,
-                        ),
-                    ),
-                ),
-        })
-
-        if (
-            evaluation_metadata['evaluation_valid'] is True
-            and isinstance(
-                evaluation_metadata['metrics'],
-                dict,
-            )
-            and evaluation_metadata['metrics']
-            and evaluation_metadata['sample_count'] > 0
-        ):
-
-            from datetime import datetime, timezone
-
-            evaluation_metadata['evaluated_at'] = (
-                datetime.now(
-                    timezone.utc
-                ).isoformat()
-            )
-
-        else:
-
-            evaluation_metadata['evaluation_valid'] = False
-            evaluation_metadata['evaluated_at'] = None
 
     return {
+        # Core model metadata
+        'target_name': training_result['target_name'],
+        'target_task': training_result['target_task'],
+        'target_type': training_result['target_type'],
+        'model_type': training_result['model_type'],
+        'algorithm': training_result['algorithm'],
+        'feature_names': training_result['feature_names'],
+        'version': candidate_version,
 
-        'target_name':
-            training_result['target_name'],
+        # Nested evaluation metadata
+        'evaluation': evaluation_metadata,
 
-        'target_task':
-            training_result['target_task'],
+        # Evaluation configuration
+        'primary_metric': primary_metric,
+        'metric_direction': direction,
 
-        'target_type':
-            training_result['target_type'],
+        # Evaluation validity
+        'evaluation_status': evaluation_status,
+        'evaluation_valid': evaluation_valid,
 
-        'model_type':
-            training_result['model_type'],
+        # Evaluation metrics
+        'evaluation_metrics': metrics,
 
-        'algorithm':
-            training_result['algorithm'],
+        # Dataset sizes
+        'training_rows': training_result.get(
+            'training_rows', 0
+        ),
+        'test_rows': training_result.get(
+            'test_rows', 0
+        ),
+        'actual_test_rows': actual_test_rows,
 
-        'feature_names':
-            training_result['feature_names'],
+        # Evaluation configuration
+        'test_ratio': evaluation.get('test_ratio'),
+        'min_test_rows': evaluation.get('min_test_rows'),
 
-        'version':
-            candidate_version,
+        # Chronological evaluation
+        'chronological_evaluation':
+            evaluation.get('chronological_evaluation'),
 
-        'evaluation':
-            evaluation_metadata,
+        'chronological_boundary_valid':
+            evaluation.get('chronological_boundary_valid'),
+
+        # Evaluation date boundaries
+        'training_date_start': _get_date_boundary(
+            training_dates, min
+        ),
+        'training_date_end': _get_date_boundary(
+            training_dates, max
+        ),
+        'testing_date_start': _get_date_boundary(
+            testing_dates, min
+        ),
+        'testing_date_end': _get_date_boundary(
+            testing_dates, max
+        ),
+
+        # Classification evidence
+        'training_classes': evaluation.get(
+            'training_classes'
+        ),
+        'training_class_count': evaluation.get(
+            'training_class_count'
+        ),
+        'classes': evaluation.get('classes'),
+        'class_count': evaluation.get('class_count'),
+        'classification_average': evaluation.get('average'),
+
+        # Regression evidence
+        'training_target_unique_count':
+            evaluation.get('training_target_unique_count'),
+
+        'training_target_has_variation':
+            evaluation.get('training_target_has_variation'),
+
+        # Version creation time
+        'trained_at': datetime.now(
+            timezone.utc
+        ).isoformat(),
     }
-
 
 # ==========================================================
 # TRAIN + EVALUATE + EXECUTE ONE REAL CYCLE
@@ -510,6 +575,8 @@ def run_continuous_learning_training_cycle(
         training_result=training_result,
         candidate_version=candidate_model_version,
         evaluation_result=candidate_result,
+        primary_metric=primary_metric,
+        direction=direction,
     )
 
     # ======================================================
