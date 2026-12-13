@@ -2016,25 +2016,29 @@ def build_daily_dataset():
 
         row.update({
 
-            'Expense_Total':
-                expense_data[
-                    'expense_total'
-                ],
+            'Expense_Total': (
+                expense_data['expense_total']
+                if has_day_record
+                else float('nan')
+            ),
 
-            'Expense_Count':
-                expense_data[
-                    'expense_count'
-                ],
+            'Expense_Count': (
+                expense_data['expense_count']
+                if has_day_record
+                else float('nan')
+            ),
 
-            'Income_Total':
-                income_data[
-                    'income_total'
-                ],
+            'Income_Total': (
+                income_data['income_total']
+                if has_day_record
+                else float('nan')
+            ),
 
-            'Income_Count':
-                income_data[
-                    'income_count'
-                ],
+            'Income_Count': (
+                income_data['income_count']
+                if has_day_record
+                else float('nan')
+            ),
 
             # -------------------------------------------------
             # Events

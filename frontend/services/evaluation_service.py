@@ -235,6 +235,12 @@ def _load_target_versions(target_name):
             if not isinstance(metrics, dict):
                 metrics = {}
 
+            validation_report = metadata.get(
+                'validation_report'
+            )
+
+            if not isinstance(validation_report, dict):
+                validation_report = {}
             
             if metrics:
                 evaluation_data_status = 'metrics_recorded'
@@ -256,12 +262,12 @@ def _load_target_versions(target_name):
                 evaluation_validity_status = 'valid'
 
             elif (
-                evaluation_valid is False
-                or (
-                    evaluation_status is not None
-                    and evaluation_status != 'valid'
-                )
+                isinstance(evaluation_status, str)
+                and evaluation_status.startswith('insufficient_')
             ):
+                evaluation_validity_status = 'insufficient'
+
+            elif evaluation_status == 'invalid':
                 evaluation_validity_status = 'invalid'
 
             else:
@@ -319,6 +325,14 @@ def _load_target_versions(target_name):
                     metadata.get(
                         'test_rows'
                     ),
+
+                'production_training_rows':
+                    metadata.get(
+                        'production_training_rows'
+                    ),
+
+                'validation_report':
+                    validation_report,
 
                 'primary_metric':
                     metadata.get(
@@ -567,6 +581,14 @@ def _build_target_summaries(version_records):
             ) == 'invalid'
         )
 
+        target['insufficient_evaluations_count'] = sum(
+            1
+            for version in versions
+            if version.get(
+                'evaluation_validity_status'
+            ) == 'insufficient'
+        )
+
         target['unknown_evaluations_count'] = sum(
             1
             for version in versions
@@ -656,6 +678,14 @@ def _build_overview(
         ) == 'invalid'
     )
 
+    insufficient_evaluations = sum(
+        1
+        for record in version_records
+        if record.get(
+            'evaluation_validity_status'
+        ) == 'insufficient'
+    )
+
     unknown_evaluations = sum(
         1
         for record in version_records
@@ -697,6 +727,9 @@ def _build_overview(
 
         'invalid_evaluations':
             invalid_evaluations,
+
+        'insufficient_evaluations':
+            insufficient_evaluations,
 
         'unknown_evaluations':
             unknown_evaluations,

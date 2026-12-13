@@ -841,9 +841,10 @@ def compare_model_results(
     # 8. CANDIDATE BETTER
     # ======================================================
 
-    if comparison[
-        'improved'
-    ]:
+    if (
+        comparison['improved']
+        and comparison['meets_minimum_improvement']
+    ):
 
         return {
 

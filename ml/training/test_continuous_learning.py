@@ -8,6 +8,7 @@ from ml.training.continuous_learning import (
     CANDIDATE_REJECTED,
     CANDIDATE_NOT_EVALUATED,
     CANDIDATE_SAVED_NOT_ACTIVATED,
+    CANDIDATE_ACTIVATED_UNEVALUATED,
 
     IMPROVEMENT_MINIMIZE,
     IMPROVEMENT_MAXIMIZE,
@@ -228,12 +229,12 @@ def test_invalid_current_model():
 
     assert (
         result['status']
-        == CONTINUOUS_LEARNING_REJECTED
+        == CONTINUOUS_LEARNING_VALID
     )
 
     assert (
         result['decision']
-        == CANDIDATE_NOT_EVALUATED
+        == CANDIDATE_ACCEPTED
     )
 
     assert (
@@ -248,7 +249,7 @@ def test_invalid_current_model():
 
     assert (
         result['activate_candidate']
-        is False
+        is True
     )
 
 
@@ -300,7 +301,7 @@ def test_invalid_candidate():
 
     assert (
         result['status']
-        == CONTINUOUS_LEARNING_INVALID
+        == CONTINUOUS_LEARNING_REJECTED
     )
 
     assert (
@@ -1231,7 +1232,7 @@ def test_first_model_with_insufficient_data():
 
     assert (
         result['decision']
-        == CANDIDATE_SAVED_NOT_ACTIVATED
+        == CANDIDATE_ACTIVATED_UNEVALUATED
     )
 
     assert (
@@ -1305,12 +1306,12 @@ def test_insufficient_candidate_with_current_model():
 
     assert (
         result['decision']
-        == CANDIDATE_SAVED_NOT_ACTIVATED
+        == CANDIDATE_REJECTED
     )
 
     assert (
         result['save_candidate']
-        is True
+        is False
     )
 
     assert (

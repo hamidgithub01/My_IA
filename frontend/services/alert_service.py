@@ -124,6 +124,7 @@ def _analyze_evaluation_records(
     information = []
 
     unknown_validity_count = 0
+    insufficient_validity_count = 0
 
     for record in records:
 
@@ -173,6 +174,10 @@ def _analyze_evaluation_records(
                     details=details,
                 )
             )
+
+        elif validity_status == 'insufficient':
+
+            insufficient_validity_count += 1
 
         elif validity_status == 'unknown':
 
@@ -244,6 +249,27 @@ def _analyze_evaluation_records(
                     'status. Unknown does not mean invalid.'
                 ),
                 'count': unknown_validity_count,
+            }
+        )
+        # ------------------------------------------------------
+    # Aggregate insufficient evaluation evidence
+    # ------------------------------------------------------
+
+    if insufficient_validity_count:
+
+        information.append(
+            {
+                'information_type': (
+                    'evaluation_validity_insufficient'
+                ),
+                'title': 'Evaluation evidence is insufficient',
+                'message': (
+                    f'{insufficient_validity_count} model version(s) '
+                    'could not complete the required evaluation checks '
+                    'because the available data was insufficient. '
+                    'This does not mean the models are invalid.'
+                ),
+                'count': insufficient_validity_count,
             }
         )
 

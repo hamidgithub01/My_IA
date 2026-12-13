@@ -64,6 +64,23 @@ SUGAR_INTAKE_OPTIONS = {
 }
 
 
+SLEEP_QUALITY_OPTIONS = {
+    '1 — Very Poor: I slept very badly. I woke up many times or had great difficulty falling asleep. I feel exhausted.': '1',
+
+    '2 — Poor: I had trouble sleeping. I woke up several times and did not feel well-rested.': '2',
+
+    '3 — Fair: My sleep was acceptable, but I woke up at least once or did not feel fully rested.': '3',
+
+    '4 — Good: I slept well with few interruptions. I woke up feeling mostly rested.': '4',
+
+    '5 — Excellent: I slept comfortably through the night. I woke up refreshed and fully rested.': '5',
+}
+
+WATER_INTAKE_OPTIONS = {
+    f'{value / 100:.2f} L': f'{value / 100:.2f}'
+    for value in range(0, 501, 25)
+}
+
 SUGAR_INTAKE_ALIASES = {
     'none': 'none',
     'no sugar': 'none',
@@ -491,13 +508,31 @@ def health_page():
             )
             state['sugar_intake_input'].value = existing_sugar
 
-            state['sleep_quality_input'].value = str(
+            existing_sleep = str(
                 record.get('Sleep_Quality', '') or ''
+            ).strip()
+
+            state['sleep_quality_input'].options = _select_options(
+                _options_with_legacy_value(
+                    SLEEP_QUALITY_OPTIONS,
+                    existing_sleep,
+                )
             )
 
-            state['water_intake_input'].value = str(
-                record.get('Water_Intake', '') or ''
+            state['sleep_quality_input'].value = existing_sleep or None
+
+            existing_water = str(
+                    record.get('Water_Intake', '') or ''
+                ).strip()
+
+            state['water_intake_input'].options = _select_options(
+                    _options_with_legacy_value(
+                        WATER_INTAKE_OPTIONS,
+                        existing_water,
+                    )
             )
+
+            state['water_intake_input'].value = existing_water or None
 
             state['notes_input'].value = str(
                 record.get('Notes', '') or ''
@@ -518,7 +553,10 @@ def health_page():
             state['sugar_intake_input'].options = _select_options( SUGAR_INTAKE_OPTIONS)
             state['sugar_intake_input'].value = None
             state['sleep_quality_input'].value = ''
-            state['water_intake_input'].value = ''
+            state['water_intake_input'].options = _select_options(
+                WATER_INTAKE_OPTIONS
+            )
+            state['water_intake_input'].value = None
             state['notes_input'].value = ''
 
         for key in (
@@ -907,22 +945,24 @@ def health_page():
                 with ui.row().classes(
                     'w-full gap-3 flex-wrap'
                 ):
-                    state['sleep_quality_input'] = ui.input(
-                        'Sleep Quality',
-                        placeholder='e.g. Poor, Good, Excellent',
+                    state['sleep_quality_input'] = ui.select(
+                        options=_select_options(SLEEP_QUALITY_OPTIONS),
+                        label='Sleep Quality',
+                        value=None,
                     ).props(
-                        'outlined'
+                        'outlined clearable popup-content-class=health-choice-popup'
                     ).classes(
-                        'flex-1 min-w-[220px]'
+                        'flex-1 min-w-[280px]'
                     )
 
-                    state['water_intake_input'] = ui.input(
-                        'Water Intake',
-                        placeholder='e.g. Low, Adequate, High',
+                    state['water_intake_input'] = ui.select(
+                        options=_select_options(WATER_INTAKE_OPTIONS),
+                        label='Water Intake (L)',
+                        value=None,
                     ).props(
-                        'outlined'
+                        'outlined clearable popup-content-class=health-choice-popup'
                     ).classes(
-                        'flex-1 min-w-[220px]'
+                        'flex-1 min-w-[280px]'
                     )
 
                 state['notes_input'] = ui.textarea(

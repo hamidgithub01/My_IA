@@ -849,7 +849,7 @@ def test_load_latest_registered_model_valid():
     )
 
     with patch(
-        'ml.prediction.predict.get_latest_model_version',
+        'ml.prediction.predict.get_active_model_version',
         return_value=MODEL_VERSION,
     ), patch(
         'ml.prediction.predict.load_registered_model',
@@ -911,7 +911,7 @@ def test_load_latest_registered_model_not_found():
     )
 
     with patch(
-        'ml.prediction.predict.get_latest_model_version',
+        'ml.prediction.predict.get_active_model_version',
         return_value=None,
     ):
 

@@ -364,7 +364,17 @@ def _build_candidate_metadata(
         'test_rows': training_result.get(
             'test_rows', 0
         ),
+        'production_training_rows':
+            training_result.get(
+                'production_training_rows', 0
+            ),
         'actual_test_rows': actual_test_rows,
+
+        # Dataset validation and temporal purge evidence
+        'validation_report':
+            training_result.get(
+                'validation_report'
+            ) or {},
 
         # Evaluation configuration
         'test_ratio': evaluation.get('test_ratio'),

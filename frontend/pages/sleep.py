@@ -11,6 +11,45 @@ from services.data.sleep import (
 )
 
 
+NOISE_LEVEL_OPTIONS = {
+    '0': 'Very Quiet',
+    '1': 'Quiet',
+    '2': 'Moderate',
+    '3': 'Loud',
+    '4': 'Very Loud',
+}
+
+LIGHT_LEVEL_OPTIONS = {
+    '0': 'Completely Dark',
+    '1': 'Dim',
+    '2': 'Moderate',
+    '3': 'Bright',
+    '4': 'Very Bright',
+}
+
+TEMPERATURE_LEVEL_OPTIONS = {
+    '0': 'Very Cold',
+    '1': 'Cold',
+    '2': 'Comfortable',
+    '3': 'Warm',
+    '4': 'Very Hot',
+}
+
+CAFFEINE_OPTIONS = {
+    '0': 'None',
+    '1': 'One serving',
+    '2': 'Two servings',
+    '3': 'Three servings',
+    '4': 'Four or more servings',
+}
+
+SCREEN_OPTIONS = {
+    '0': 'No screen use',
+    '1': 'Less than 15 minutes',
+    '2': '15–30 minutes',
+    '3': '31–60 minutes',
+}
+
 def sleep_page():
     state = {
         'records': [],
@@ -389,9 +428,17 @@ def sleep_page():
         update_filter_options()
         refresh_view()
 
-    def set_input(input_element, value):
-        input_element.value = value
-        input_element.update()
+    def set_select_options(select_element, options, current_value=None):
+        updated_options = dict(options)
+
+        if current_value not in (None, '') and current_value not in updated_options:
+            updated_options[current_value] = (
+                f'Existing value: {current_value}'
+            )
+
+        select_element.options = updated_options
+        select_element.value = current_value
+        select_element.update()
 
     def open_sleep_dialog(record=None):
         state['editing_record'] = record

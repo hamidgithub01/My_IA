@@ -4,8 +4,9 @@ import json
 import shutil
 import os
 import re
-from datetime import datetime, timezone
-
+from threading import RLock
+from datetime import date, datetime, timezone
+import tempfile
 
 # ==========================================================
 # REGISTRY STATUS
@@ -33,6 +34,12 @@ ACTIVE_FILENAME = 'active.json'
 VERSION_PATTERN = re.compile(
     r'^v\d+\.\d+\.\d+$'
 )
+
+# ==========================================================
+# REGISTRY LOCK
+# ==========================================================
+
+REGISTRY_LOCK = RLock()
 
 
 # ==========================================================
@@ -348,83 +355,134 @@ def validate_model_metadata(
 # SAVE METADATA
 # ==========================================================
 
+
 def save_model_metadata(
     metadata,
     registry_dir=None,
 ):
     """
-    Save model metadata to the registry.
+    Save model metadata atomically.
 
     Returns:
-
         metadata path
     """
 
-    validate_model_metadata(
-        metadata
-    )
+    with REGISTRY_LOCK:
 
-    registry_dir = _registry_path(
-        registry_dir
-    )
-
-    target_name = metadata[
-        'target_name'
-    ]
-
-    version = metadata[
-        'version'
-    ]
-
-    version_dir = _version_directory(
-        registry_dir,
-        target_name,
-        version,
-    )
-
-    os.makedirs(
-        version_dir,
-        exist_ok=True,
-    )
-
-    metadata_to_save = dict(
-        metadata
-    )
-
-    if (
-        'created_at'
-        not in metadata_to_save
-    ):
-
-        metadata_to_save[
-            'created_at'
-        ] = _utc_timestamp()
-
-    metadata_to_save[
-        'registry_status'
-    ] = REGISTRY_VALID
-
-    path = _metadata_path(
-        registry_dir,
-        target_name,
-        version,
-    )
-
-    with open(
-        path,
-        'w',
-        encoding='utf-8',
-    ) as file:
-
-        json.dump(
-            metadata_to_save,
-            file,
-            indent=4,
-            ensure_ascii=False,
+        validate_model_metadata(
+            metadata
         )
 
-    return path
+        registry_dir = _registry_path(
+            registry_dir
+        )
 
+        target_name = metadata[
+            'target_name'
+        ]
+
+        version = metadata[
+            'version'
+        ]
+
+        version_dir = _version_directory(
+            registry_dir,
+            target_name,
+            version,
+        )
+
+        os.makedirs(
+            version_dir,
+            exist_ok=True,
+        )
+
+        metadata_to_save = dict(
+            metadata
+        )
+
+        if (
+            'created_at'
+            not in metadata_to_save
+        ):
+
+            metadata_to_save[
+                'created_at'
+            ] = _utc_timestamp()
+
+        metadata_to_save[
+            'registry_status'
+        ] = REGISTRY_VALID
+
+        path = _metadata_path(
+            registry_dir,
+            target_name,
+            version,
+        )
+
+        def serialize_date(value):
+
+            if isinstance(
+                value,
+                (date, datetime),
+            ):
+
+                return value.isoformat()
+
+            raise TypeError(
+                f'Object of type {type(value).__name__} '
+                'is not JSON serializable.'
+            )
+
+        temporary_path = None
+
+        try:
+
+            file_descriptor, temporary_path = (
+                tempfile.mkstemp(
+                    prefix=METADATA_FILENAME + '.',
+                    suffix='.tmp',
+                    dir=version_dir,
+                )
+            )
+
+            with os.fdopen(
+                file_descriptor,
+                'w',
+                encoding='utf-8',
+            ) as file:
+
+                json.dump(
+                    metadata_to_save,
+                    file,
+                    indent=4,
+                    ensure_ascii=False,
+                    default=serialize_date,
+                )
+
+                file.flush()
+                os.fsync(file.fileno())
+
+            os.replace(
+                temporary_path,
+                path,
+            )
+
+            temporary_path = None
+
+        except Exception:
+
+            if (
+                temporary_path
+                and os.path.exists(temporary_path)
+            ):
+
+                os.remove(
+                    temporary_path
+                )
+
+            raise
+
+        return path
 
 # ==========================================================
 # LOAD METADATA
@@ -674,99 +732,121 @@ def save_registered_model(
 ):
     """
     Save a trained model together with its registry metadata.
-
-    The model is persisted as:
-
-        model.joblib
-
-    and metadata as:
-
-        metadata.json
     """
 
-    if model is None:
+    with REGISTRY_LOCK:
 
-        raise ValueError(
-            'model is required.'
+        if model is None:
+
+            raise ValueError(
+                'model is required.'
+            )
+
+        if not callable(
+            getattr(model, 'predict', None)
+        ):
+
+            raise ValueError(
+                'model must provide a callable predict() method.'
+            )
+
+        validate_model_metadata(
+            metadata
         )
 
-    if not hasattr(
-        model,
-        'predict',
-    ):
-
-        raise ValueError(
-            'model must provide a callable predict() method.'
+        registry_dir = _registry_path(
+            registry_dir
         )
 
-    validate_model_metadata(
-        metadata
-    )
+        target_name = metadata[
+            'target_name'
+        ]
 
-    registry_dir = _registry_path(
-        registry_dir
-    )
+        version = metadata[
+            'version'
+        ]
 
-    target_name = metadata[
-        'target_name'
-    ]
-
-    version = metadata[
-        'version'
-    ]
-
-    version_dir = _version_directory(
-        registry_dir,
-        target_name,
-        version,
-    )
-
-    os.makedirs(
-        version_dir,
-        exist_ok=True,
-    )
-
-    model_path = _model_path(
-        registry_dir,
-        target_name,
-        version,
-    )
-
-    metadata_path = save_model_metadata(
-        metadata,
-        registry_dir,
-    )
-
-    try:
-
-        joblib.dump(
-            model,
-            model_path,
-        )
-
-    except Exception as exc:
-
-        raise ValueError(
-            'Failed to persist model.'
-        ) from exc
-
-    return {
-
-        'status':
-            REGISTRY_VALID,
-
-        'target_name':
+        version_dir = _version_directory(
+            registry_dir,
             target_name,
-
-        'version':
             version,
+        )
 
-        'model_path':
-            model_path,
+        os.makedirs(
+            version_dir,
+            exist_ok=True,
+        )
 
-        'metadata_path':
-            metadata_path,
-    }
+        model_path = _model_path(
+            registry_dir,
+            target_name,
+            version,
+        )
+
+        temporary_model_path = None
+
+        try:
+
+            file_descriptor, temporary_model_path = (
+                tempfile.mkstemp(
+                    prefix='model.',
+                    suffix='.tmp',
+                    dir=version_dir,
+                )
+            )
+
+            os.close(
+                file_descriptor
+            )
+
+            joblib.dump(
+                model,
+                temporary_model_path,
+            )
+
+            os.replace(
+                temporary_model_path,
+                model_path,
+            )
+
+            temporary_model_path = None
+
+        except Exception as exc:
+
+            if (
+                temporary_model_path
+                and os.path.exists(temporary_model_path)
+            ):
+
+                os.remove(
+                    temporary_model_path
+                )
+
+            raise ValueError(
+                'Failed to persist model.'
+            ) from exc
+
+        metadata_path = save_model_metadata(
+            metadata,
+            registry_dir,
+        )
+
+        return {
+            'status':
+                REGISTRY_VALID,
+
+            'target_name':
+                target_name,
+
+            'version':
+                version,
+
+            'model_path':
+                model_path,
+
+            'metadata_path':
+                metadata_path,
+        }
 
 
 # ==========================================================
@@ -951,6 +1031,7 @@ def load_registered_model(
 # ACTIVE MODEL
 # ==========================================================
 
+
 def activate_registered_model(
     target_name,
     version,
@@ -959,44 +1040,143 @@ def activate_registered_model(
     """
     Mark a registered model version as the active model.
 
-    IMPORTANT:
-
-        The model must already exist and be valid.
-
-        Activation does not train or modify the model.
-
-        It only changes which registered version is considered
-        active for production inference.
+    Activation does not train or modify the model.
     """
 
-    registry_dir = _registry_path(
-        registry_dir
-    )
+    with REGISTRY_LOCK:
 
-    target_name = _validate_string(
-        target_name,
-        'target_name',
-    )
+        registry_dir = _registry_path(
+            registry_dir
+        )
 
-    version = _validate_version(
-        version
-    )
+        target_name = _validate_string(
+            target_name,
+            'target_name',
+        )
 
-    loaded = load_registered_model(
-        target_name,
-        version,
-        registry_dir,
-    )
+        version = _validate_version(
+            version
+        )
 
-    if (
-        loaded['status']
-        != REGISTRY_VALID
-    ):
+        loaded = load_registered_model(
+            target_name,
+            version,
+            registry_dir,
+        )
 
-        return {
+        if (
+            loaded['status']
+            != REGISTRY_VALID
+        ):
+
+            return {
+                'status':
+                    loaded['status'],
+
+                'target_name':
+                    target_name,
+
+                'version':
+                    version,
+
+                'active':
+                    False,
+
+                'path':
+                    _active_path(
+                        registry_dir,
+                        target_name,
+                    ),
+            }
+
+        target_dir = _target_directory(
+            registry_dir,
+            target_name,
+        )
+
+        os.makedirs(
+            target_dir,
+            exist_ok=True,
+        )
+
+        active_data = {
+            'target_name':
+                target_name,
+
+            'active_version':
+                version,
+
+            'activated_at':
+                _utc_timestamp(),
 
             'status':
-                loaded['status'],
+                REGISTRY_VALID,
+        }
+
+        path = _active_path(
+            registry_dir,
+            target_name,
+        )
+
+        temporary_path = None
+
+        try:
+
+            file_descriptor, temporary_path = (
+                tempfile.mkstemp(
+                    prefix=ACTIVE_FILENAME + '.',
+                    suffix='.tmp',
+                    dir=target_dir,
+                )
+            )
+
+            with os.fdopen(
+                file_descriptor,
+                'w',
+                encoding='utf-8',
+            ) as file:
+
+                json.dump(
+                    active_data,
+                    file,
+                    indent=4,
+                    ensure_ascii=False,
+                )
+
+                file.flush()
+                os.fsync(file.fileno())
+
+            os.replace(
+                temporary_path,
+                path,
+            )
+
+            temporary_path = None
+
+        except OSError as exc:
+
+            if (
+                temporary_path
+                and os.path.isfile(temporary_path)
+            ):
+
+                try:
+
+                    os.remove(
+                        temporary_path
+                    )
+
+                except OSError:
+
+                    pass
+
+            raise ValueError(
+                'Failed to activate registered model.'
+            ) from exc
+
+        return {
+            'status':
+                REGISTRY_VALID,
 
             'target_name':
                 target_name,
@@ -1005,112 +1185,13 @@ def activate_registered_model(
                 version,
 
             'active':
-                False,
+                True,
 
             'path':
-                _active_path(
-                    registry_dir,
-                    target_name,
-                ),
+                path,
         }
 
-    target_dir = _target_directory(
-        registry_dir,
-        target_name,
-    )
 
-    os.makedirs(
-        target_dir,
-        exist_ok=True,
-    )
-
-    active_data = {
-
-        'target_name':
-            target_name,
-
-        'active_version':
-            version,
-
-        'activated_at':
-            _utc_timestamp(),
-
-        'status':
-            REGISTRY_VALID,
-    }
-
-    path = _active_path(
-        registry_dir,
-        target_name,
-    )
-
-    temporary_path = (
-        path
-        + '.tmp'
-    )
-
-    try:
-
-        with open(
-            temporary_path,
-            'w',
-            encoding='utf-8',
-        ) as file:
-
-            json.dump(
-                active_data,
-                file,
-                indent=4,
-                ensure_ascii=False,
-            )
-
-        os.replace(
-            temporary_path,
-            path,
-        )
-
-    except OSError as exc:
-
-        if os.path.isfile(
-            temporary_path
-        ):
-
-            try:
-
-                os.remove(
-                    temporary_path
-                )
-
-            except OSError:
-
-                pass
-
-        raise ValueError(
-            'Failed to activate registered model.'
-        ) from exc
-
-    return {
-
-        'status':
-            REGISTRY_VALID,
-
-        'target_name':
-            target_name,
-
-        'version':
-            version,
-
-        'active':
-            True,
-
-        'active_path':
-            path,
-
-        'activated_at':
-            active_data[
-                'activated_at'
-            ],
-    }
 
 def delete_registered_model(
     target_name,
@@ -1123,47 +1204,57 @@ def delete_registered_model(
     The currently active version cannot be deleted.
     """
 
-    registry_dir = _registry_path(registry_dir)
+    with REGISTRY_LOCK:
 
-    target_name = _validate_string(
-        target_name,
-        'target_name',
-    )
+        registry_dir = _registry_path(
+            registry_dir
+        )
 
-    version = _validate_version(version)
+        target_name = _validate_string(
+            target_name,
+            'target_name',
+        )
 
-    active_version = get_active_model_version(
-        target_name,
-        registry_dir,
-    )
+        version = _validate_version(
+            version
+        )
 
-    if active_version == version:
+        active_version = get_active_model_version(
+            target_name,
+            registry_dir,
+        )
+
+        if active_version == version:
+
+            return {
+                'status': 'active_version_protected',
+                'deleted': False,
+                'version': version,
+            }
+
+        version_dir = _version_directory(
+            registry_dir,
+            target_name,
+            version,
+        )
+
+        if not os.path.isdir(version_dir):
+
+            return {
+                'status': REGISTRY_NOT_FOUND,
+                'deleted': False,
+                'version': version,
+            }
+
+        shutil.rmtree(
+            version_dir
+        )
+
         return {
-            'status': 'active_version_protected',
-            'deleted': False,
+            'status': REGISTRY_VALID,
+            'deleted': True,
             'version': version,
         }
-
-    version_dir = _version_directory(
-        registry_dir,
-        target_name,
-        version,
-    )
-
-    if not os.path.isdir(version_dir):
-        return {
-            'status': REGISTRY_NOT_FOUND,
-            'deleted': False,
-            'version': version,
-        }
-
-    shutil.rmtree(version_dir)
-
-    return {
-        'status': REGISTRY_VALID,
-        'deleted': True,
-        'version': version,
-    }
 
 # ==========================================================
 # GET ACTIVE MODEL VERSION

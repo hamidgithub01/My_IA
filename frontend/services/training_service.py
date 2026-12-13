@@ -1,8 +1,10 @@
 """Manual, isolated batch training for every registered target."""
 
+from threading import Lock
 from datetime import datetime, timezone
 from copy import copy
 from ml.models.registry import (
+    REGISTRY_LOCK,
     REGISTRY_VALID,
     load_active_model,
     get_active_model_version,
@@ -19,6 +21,9 @@ from ml.training.continuous_learning_cycle import (
     execute_continuous_learning_cycle,
 )
 
+from threading import Lock
+
+TRAINING_LOCK = Lock()
 
 def _is_expected_insufficient_data_error(exc):
     message = str(exc).lower()
@@ -72,7 +77,7 @@ def _get_date_boundary(values, boundary):
     return str(value)
 
 
-def _process_target(target_name):
+def _process_target_unlocked(target_name):
     task = get_target_task(target_name)
     primary_metric, direction = _metric_policy(task)
 
@@ -325,7 +330,7 @@ def _process_target(target_name):
         primary_metric=primary_metric,
         direction=direction,
         minimum_improvement=0.0,
-        minimum_sample_count=1,
+        minimum_sample_count=10,
         current_model_version=current_version,
         delete_current_model_after_activation=(
             delete_current_model_after_activation
@@ -355,8 +360,12 @@ def _process_target(target_name):
         'old_model_deletion': result.get('old_model_deletion'),
     }
 
+def _process_target(target_name):
+    with REGISTRY_LOCK:
+        return _process_target_unlocked(target_name)
+    
+def _train_all_targets_unlocked(progress_callback=None):
 
-def train_all_targets(progress_callback=None):
     """Train all registered targets; isolate every target failure."""
     targets = get_target_names()
     report = {
@@ -389,3 +398,20 @@ def train_all_targets(progress_callback=None):
         for status in ('activated', 'saved_not_activated', 'rejected', 'insufficient_data', 'failed')
     }
     return report
+
+def train_all_targets(progress_callback=None):
+    """
+    Run one training cycle at a time.
+    Reject concurrent training requests.
+    """
+    if not TRAINING_LOCK.acquire(blocking=False):
+        raise RuntimeError(
+            'Another training cycle is already running.'
+        )
+
+    try:
+        return _train_all_targets_unlocked(
+            progress_callback=progress_callback
+        )
+    finally:
+        TRAINING_LOCK.release()

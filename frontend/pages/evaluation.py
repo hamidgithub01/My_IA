@@ -217,6 +217,18 @@ def _evaluation_status(record):
             'icon': 'warning',
         }
 
+    if status == 'insufficient':
+        return {
+            'label': 'Insufficient evaluation evidence',
+            'description': (
+                'The available training or testing data was not '
+                'sufficient to complete the required evaluation checks. '
+                'This does not mean the model is technically invalid.'
+            ),
+            'color': COLORS['warning'],
+            'icon': 'info',
+        }
+
     return {
         'label': 'More information needed',
         'description': (
@@ -419,6 +431,14 @@ def _render_overview(overview):
             COLORS['warning'],
         )
 
+        _stat_card(
+            'Insufficient Evidence',
+            overview.get('insufficient_evaluations', 0),
+            'Evaluations that could not complete required checks',
+            'info',
+            COLORS['warning'],
+        )
+
     unknown = overview.get(
         'unknown_evaluations',
         0,
@@ -426,6 +446,11 @@ def _render_overview(overview):
 
     invalid = overview.get(
         'invalid_evaluations',
+        0,
+    )
+
+    insufficient = overview.get(
+        'insufficient_evaluations',
         0,
     )
 
@@ -439,6 +464,19 @@ def _render_overview(overview):
             ),
             COLORS['danger'],
             'warning',
+        )
+
+    elif insufficient:
+        _notice(
+            'Evaluation evidence is insufficient',
+            (
+                f'{insufficient} model version(s) could not complete '
+                'the required evaluation checks because the available '
+                'training or testing data was insufficient. '
+                'This does not mean that these models are invalid.'
+            ),
+            COLORS['warning'],
+            'info',
         )
 
     elif unknown:
@@ -745,11 +783,6 @@ def _render_version(record):
                 )
 
                 _information_item(
-                    'Evaluation validity',
-                    record.get('evaluation_valid'),
-                )
-
-                _information_item(
                     'Chronological test',
                     record.get('chronological_evaluation'),
                 )
@@ -785,9 +818,9 @@ def _render_version(record):
                 )
 
                 _information_item(
-                    'Number of test classes',
+                    'Model class count',
                     record.get('class_count'),
-                )
+                ),
 
                 _information_item(
                     'Training target variation',

@@ -1,5 +1,5 @@
 
-from datetime import date
+from datetime import date, timedelta
 
 from ml.preparation.preparation import (
     get_prepared_dataset,
@@ -156,40 +156,27 @@ def build_feature_row(
 # HISTORICAL TRAINING BOUNDARY
 # ==========================================================
 
+
 def get_training_cutoff_date(
     prepared_data,
 ):
     """
-    Determine the latest date that is safe to use as a
-    supervised-learning target.
+    Determine the latest completed date that is safe
+    to use as a supervised-learning target.
 
-    The preparation stage may create future calendar rows
-    because of:
-
-        Plans
-        Recurring rules
-
-    Those future rows contain known future information but
-    do NOT contain an actual observed target outcome yet.
-
-    Therefore, they must not be treated as historical
-    training targets.
-
-    The current calendar date provides a final safety
-    boundary.
-
-    Returns:
-
-        A date object.
+    The current calendar date is excluded because it
+    may still be in progress.
     """
 
-    today = date.today()
+    completed_through_date = date.today() - timedelta(
+        days=1
+    )
 
     historical_dates = [
         row['Date']
         for row in prepared_data
         if row.get('Date') is not None
-        and row['Date'] <= today
+        and row['Date'] <= completed_through_date
     ]
 
     if not historical_dates:

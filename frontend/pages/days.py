@@ -830,16 +830,30 @@ def days_page():
                 with ui.row().classes(
                     'w-full gap-3 flex-wrap'
                 ):
-                    state['stress_level_input'] = ui.number(
-                        'Stress Level',
-                        min=0,
-                        max=10,
-                        step=0.1,
+                    
+                    
+                    state['stress_level_input'] = ui.select(
+                        {
+                            0: '0 - No stress at all. I feel completely calm and at ease.',
+                            1: '1 - I feel almost no stress. I am completely relaxed.',
+                            2: '2 - I feel slightly uneasy, but it does not affect my mood or activities.',
+                            3: '3 - I feel some tension, but I can easily ignore it and continue my day.',
+                            4: '4 - I feel stressed at times, but I can manage it without difficulty.',
+                            5: '5 - I keep thinking about things that worry me, but I can still handle my responsibilities.',
+                            6: '6 - Stress occupies my mind and distracts me. I have to make an effort to stay focused.',
+                            7: '7 - I feel strong pressure and find it difficult to relax or complete my tasks normally.',
+                            8: '8 - Stress significantly affects my daily activities, concentration, and ability to make decisions.',
+                            9: '9 - I feel overwhelmed by stress. Even simple tasks seem difficult to handle.',
+                            10:'10 - I feel extremely overwhelmed. I struggle to cope with the pressure I am experiencing.',
+                        },
+                        label='Stress Level',
                     ).props(
                         'outlined clearable'
                     ).classes(
                         'flex-1 min-w-[220px]'
                     )
+
+
 
                     state['sleep_hours_input'] = ui.number(
                         'Sleep Hours',

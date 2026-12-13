@@ -209,6 +209,14 @@ def create_future_row(
     }
 
     if context:
+
+        context = get_future_context_for_date(
+            {
+                current_date: context,
+            },
+            current_date,
+        )
+
         row.update(context)
 
     # The actual future outcome is never allowed.
@@ -346,24 +354,15 @@ def forecast_expenses(
         future_context = {}
 
     # ------------------------------------------------------
-    # Find the latest real historical date.
+    # Keep only real historical information available
+    # strictly before the requested forecast start date.
     # ------------------------------------------------------
 
-    last_historical_date = max(
-        row['Date']
+    history = [
+        row
         for row in history
-    )
-
-    # ------------------------------------------------------
-    # The requested forecast must begin after the latest
-    # known historical date.
-    # ------------------------------------------------------
-
-    if start_date <= last_historical_date:
-        start_date = (
-            last_historical_date
-            + timedelta(days=1)
-        )
+        if row['Date'] < start_date
+    ]
 
     results = []
 
