@@ -50,6 +50,51 @@ SCREEN_OPTIONS = {
     '3': '31–60 minutes',
 }
 
+
+SLEEP_TYPE_OPTIONS = {
+    'Night Sleep': 'Night Sleep',
+    'Nap': 'Daytime Nap',
+}
+
+POSITION_OPTIONS = {
+    'Back': 'Mostly on my back',
+    'Side': 'Mostly on my side',
+    'Stomach': 'Mostly on my stomach',
+    'Mixed': 'I frequently change positions',
+    'Sitting': 'Sitting upright (e.g. on a bus, train, or plane)',
+    'Desk': 'Resting my head on a desk or table',
+}
+
+SLEEP_QUALITY_OPTIONS = {
+    '1': '1 - Very Poor: I slept badly and feel exhausted.',
+    '2': '2 - Poor: I had difficulty sleeping and feel tired.',
+    '3': '3 - Fair: My sleep was acceptable, but not fully restful.',
+    '4': '4 - Good: I slept well and feel mostly rested.',
+    '5': '5 - Excellent: I slept comfortably and feel refreshed.',
+}
+
+COMFORT_LEVEL_OPTIONS = {
+    '1': '1 - Very Uncomfortable',
+    '2': '2 - Uncomfortable',
+    '3': '3 - Neutral',
+    '4': '4 - Comfortable',
+    '5': '5 - Very Comfortable',
+}
+
+STRESS_BEFORE_SLEEP_OPTIONS = {
+    '0': '0 - No stress at all. I feel completely calm and at ease.',
+    '1': '1 - I feel almost no stress. I am completely relaxed.',
+    '2': '2 - I feel slightly uneasy, but it does not affect my mood or activities.',
+    '3': '3 - I feel some tension, but I can easily ignore it and continue my day.',
+    '4': '4 - I feel stressed at times, but I can manage it without difficulty.',
+    '5': '5 - I keep thinking about things that worry me, but I can still handle my responsibilities.',
+    '6': '6 - Stress occupies my mind and distracts me. I have to make an effort to stay focused.',
+    '7': '7 - I feel strong pressure and find it difficult to relax or complete my tasks normally.',
+    '8': '8 - Stress significantly affects my daily activities, concentration, and ability to make decisions.',
+    '9': '9 - I feel overwhelmed by stress. Even simple tasks seem difficult to handle.',
+    '10': '10 - I feel extremely overwhelmed. I struggle to cope with the pressure I am experiencing.',
+}
+
 def sleep_page():
     state = {
         'records': [],
@@ -428,6 +473,10 @@ def sleep_page():
         update_filter_options()
         refresh_view()
 
+    def set_input(input_element, value):
+        input_element.value = value
+        input_element.update()
+
     def set_select_options(select_element, options, current_value=None):
         updated_options = dict(options)
 
@@ -478,8 +527,9 @@ def sleep_page():
                 value(record, 'Duration_Minutes'),
             )
 
-            set_input(
+            set_select_options(
                 state['sleep_type_input'],
+                SLEEP_TYPE_OPTIONS,
                 str(value(record, 'Sleep_Type')),
             )
 
@@ -493,8 +543,9 @@ def sleep_page():
                 str(value(record, 'Location')),
             )
 
-            set_input(
+            set_select_options(
                 state['position_input'],
+                POSITION_OPTIONS,
                 str(value(record, 'Position')),
             )
 
@@ -503,43 +554,51 @@ def sleep_page():
                 value(record, 'Awakenings'),
             )
 
-            set_input(
+            set_select_options(
                 state['sleep_quality_input'],
+                SLEEP_QUALITY_OPTIONS,
                 str(value(record, 'Sleep_Quality')),
             )
 
-            set_input(
+            set_select_options(
                 state['noise_level_input'],
+                NOISE_LEVEL_OPTIONS,
                 str(value(record, 'Noise_Level')),
             )
 
-            set_input(
+            set_select_options(
                 state['light_level_input'],
+                LIGHT_LEVEL_OPTIONS,
                 str(value(record, 'Light_Level')),
             )
 
-            set_input(
+            set_select_options(
                 state['temperature_level_input'],
+                TEMPERATURE_LEVEL_OPTIONS,
                 str(value(record, 'Temperature_Level')),
             )
 
-            set_input(
+            set_select_options(
                 state['comfort_level_input'],
+                COMFORT_LEVEL_OPTIONS,
                 str(value(record, 'Comfort_Level')),
             )
 
-            set_input(
+            set_select_options(
                 state['stress_input'],
+                STRESS_BEFORE_SLEEP_OPTIONS,
                 str(value(record, 'Stress_Before_Sleep')),
             )
 
-            set_input(
+            set_select_options(
                 state['caffeine_input'],
+                CAFFEINE_OPTIONS,
                 str(value(record, 'Caffeine_Before_Sleep')),
             )
 
-            set_input(
+            set_select_options(
                 state['screen_input'],
+                SCREEN_OPTIONS,
                 str(value(record, 'Screen_Before_Sleep')),
             )
 
@@ -563,19 +622,57 @@ def sleep_page():
             set_input(state['start_time_input'], '')
             set_input(state['end_time_input'], '')
             set_input(state['duration_input'], None)
-            set_input(state['sleep_type_input'], '')
+            set_select_options(
+                state['sleep_type_input'],
+                SLEEP_TYPE_OPTIONS,
+            )
             set_input(state['continuity_input'], 'Continuous')
             set_input(state['location_input'], '')
-            set_input(state['position_input'], '')
+            set_select_options(
+                state['position_input'],
+                POSITION_OPTIONS,
+            )
             set_input(state['awakenings_input'], 0)
-            set_input(state['sleep_quality_input'], '')
-            set_input(state['noise_level_input'], '')
-            set_input(state['light_level_input'], '')
-            set_input(state['temperature_level_input'], '')
-            set_input(state['comfort_level_input'], '')
-            set_input(state['stress_input'], '')
-            set_input(state['caffeine_input'], '')
-            set_input(state['screen_input'], '')
+            set_select_options(
+                state['sleep_quality_input'],
+                SLEEP_QUALITY_OPTIONS,
+            )
+
+            set_select_options(
+                state['noise_level_input'],
+                NOISE_LEVEL_OPTIONS,
+            )
+
+            set_select_options(
+                state['light_level_input'],
+                LIGHT_LEVEL_OPTIONS,
+            )
+
+            set_select_options(
+                state['temperature_level_input'],
+                TEMPERATURE_LEVEL_OPTIONS,
+            )
+
+            set_select_options(
+                state['caffeine_input'],
+                CAFFEINE_OPTIONS,
+            )
+
+            set_select_options(
+                state['screen_input'],
+                SCREEN_OPTIONS,
+            )
+
+            set_select_options(
+                    state['comfort_level_input'],
+                    COMFORT_LEVEL_OPTIONS,
+                )
+            set_select_options(
+                state['stress_input'],
+                STRESS_BEFORE_SLEEP_OPTIONS,
+            )
+
+
             set_input(state['before_sleep_activity_input'], '')
             set_input(state['dreams_input'], '')
             set_input(state['notes_input'], '')
@@ -1002,11 +1099,12 @@ def sleep_page():
                             'text-xs text-gray-500'
                         )
 
-                    state['sleep_type_input'] = ui.input(
-                        'Sleep Type',
-                        placeholder='e.g. Night, Nap',
+                    state['sleep_type_input'] = ui.select(
+                        options=SLEEP_TYPE_OPTIONS,
+                        label='Sleep Type',
+                        value=None,
                     ).props(
-                        'outlined'
+                        'outlined clearable'
                     ).classes(
                         'flex-1 min-w-[200px]'
                     )
@@ -1039,11 +1137,12 @@ def sleep_page():
                         'flex-1 min-w-[200px]'
                     )
 
-                    state['position_input'] = ui.input(
-                        'Position',
-                        placeholder='e.g. Side, Back',
+                    state['position_input'] = ui.select(
+                        options=POSITION_OPTIONS,
+                        label='Usual Sleep Position',
+                        value=None,
                     ).props(
-                        'outlined'
+                        'outlined clearable'
                     ).classes(
                         'flex-1 min-w-[200px]'
                     )
@@ -1083,29 +1182,32 @@ def sleep_page():
                 with ui.row().classes(
                     'w-full gap-3 flex-wrap'
                 ):
-                    state['sleep_quality_input'] = ui.input(
-                        'Sleep Quality',
-                        placeholder='e.g. Good, Fair, Poor',
+                    state['sleep_quality_input'] = ui.select(
+                        options=SLEEP_QUALITY_OPTIONS,
+                        label='Sleep Quality',
+                        value=None,
                     ).props(
-                        'outlined'
+                        'outlined clearable'
                     ).classes(
                         'flex-1 min-w-[200px]'
                     )
 
-                    state['noise_level_input'] = ui.input(
-                        'Noise Level',
-                        placeholder='e.g. Low, Medium, High',
+                    state['noise_level_input'] = ui.select(
+                        options=NOISE_LEVEL_OPTIONS,
+                        label='Noise Level',
+                        value=None,
                     ).props(
-                        'outlined'
+                        'outlined clearable'
                     ).classes(
                         'flex-1 min-w-[200px]'
                     )
 
-                    state['light_level_input'] = ui.input(
-                        'Light Level',
-                        placeholder='e.g. Dark, Moderate, Bright',
+                    state['light_level_input'] = ui.select(
+                        options=LIGHT_LEVEL_OPTIONS,
+                        label='Light Level',
+                        value=None,
                     ).props(
-                        'outlined'
+                        'outlined clearable'
                     ).classes(
                         'flex-1 min-w-[200px]'
                     )
@@ -1113,20 +1215,22 @@ def sleep_page():
                 with ui.row().classes(
                     'w-full gap-3 flex-wrap'
                 ):
-                    state['temperature_level_input'] = ui.input(
-                        'Temperature Level',
-                        placeholder='e.g. Cold, Comfortable, Hot',
+                    state['temperature_level_input'] = ui.select(
+                        options=TEMPERATURE_LEVEL_OPTIONS,
+                        label='Temperature Level',
+                        value=None,
                     ).props(
-                        'outlined'
+                        'outlined clearable'
                     ).classes(
                         'flex-1 min-w-[200px]'
                     )
 
-                    state['comfort_level_input'] = ui.input(
-                        'Comfort Level',
-                        placeholder='e.g. Low, Medium, High',
+                    state['comfort_level_input'] = ui.select(
+                        options=COMFORT_LEVEL_OPTIONS,
+                        label='Comfort Level',
+                        value=None,
                     ).props(
-                        'outlined'
+                        'outlined clearable'
                     ).classes(
                         'flex-1 min-w-[200px]'
                     )
@@ -1142,26 +1246,32 @@ def sleep_page():
                 with ui.row().classes(
                     'w-full gap-3 flex-wrap'
                 ):
-                    state['stress_input'] = ui.input(
-                        'Stress Before Sleep',
+                    state['stress_input'] = ui.select(
+                        options=STRESS_BEFORE_SLEEP_OPTIONS,
+                        label='Stress Before Sleep',
+                        value=None,
                     ).props(
-                        'outlined'
+                        'outlined clearable'
                     ).classes(
                         'flex-1 min-w-[220px]'
                     )
 
-                    state['caffeine_input'] = ui.input(
-                        'Caffeine Before Sleep',
+                    state['caffeine_input'] = ui.select(
+                        options=CAFFEINE_OPTIONS,
+                        label='Caffeine Before Sleep',
+                        value=None,
                     ).props(
-                        'outlined'
+                        'outlined clearable'
                     ).classes(
                         'flex-1 min-w-[220px]'
                     )
 
-                    state['screen_input'] = ui.input(
-                        'Screen Before Sleep',
+                    state['screen_input'] = ui.select(
+                        options=SCREEN_OPTIONS,
+                        label='Screen Use Before Sleep',
+                        value=None,
                     ).props(
-                        'outlined'
+                        'outlined clearable'
                     ).classes(
                         'flex-1 min-w-[220px]'
                     )

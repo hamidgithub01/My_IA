@@ -425,17 +425,17 @@ def prepare_sleep():
                 ),
 
             'Noise_Level':
-                clean_numeric(
+                clean_text(
                     record.get('Noise_Level')
                 ),
 
             'Light_Level':
-                clean_numeric(
+                clean_text(
                     record.get('Light_Level')
                 ),
 
             'Temperature_Level':
-                clean_numeric(
+                clean_text(
                     record.get('Temperature_Level')
                 ),
 
@@ -450,12 +450,12 @@ def prepare_sleep():
                 ),
 
             'Caffeine_Before_Sleep':
-                clean_numeric(
+                clean_text(
                     record.get('Caffeine_Before_Sleep')
                 ),
 
             'Screen_Before_Sleep':
-                clean_numeric(
+                clean_text(
                     record.get('Screen_Before_Sleep')
                 ),
 
