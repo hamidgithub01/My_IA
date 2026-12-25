@@ -8,6 +8,7 @@ from services.data.events import (
     delete_event,
 )
 
+from services.data.daily_tracking import start_review
 
 def events_page():
     state = {
@@ -254,6 +255,8 @@ def events_page():
                     description,
                 )
 
+                start_review(date, 'events')
+
                 message = 'Event added successfully.'
 
             else:
@@ -264,6 +267,15 @@ def events_page():
                     event_type,
                     description,
                 )
+
+                old_date = str(
+                    event.get('Date') or ''
+                ).strip()
+
+                start_review(old_date, 'events')
+
+                if old_date != date:
+                    start_review(date, 'events')
 
                 message = 'Event updated successfully.'
 
@@ -352,9 +364,16 @@ def events_page():
 
     def execute_delete(dialog, event):
         try:
+
+            event_date = str(
+                event.get('Date') or ''
+            ).strip()
+
             delete_event(
                 event.get('ID')
             )
+
+            start_review(event_date, 'events')
 
             dialog.close()
             load_events()

@@ -1,6 +1,5 @@
 
 from datetime import datetime, timedelta
-
 from nicegui import ui
 
 from services.data.sleep import (
@@ -10,6 +9,7 @@ from services.data.sleep import (
     delete_sleep_record,
 )
 
+from services.data.daily_tracking import start_review
 
 NOISE_LEVEL_OPTIONS = {
     '0': 'Very Quiet',
@@ -862,6 +862,8 @@ def sleep_page():
                     notes,
                 )
 
+                start_review(date, 'sleep')
+
                 message = (
                     'Sleep record added successfully.'
                 )
@@ -890,6 +892,15 @@ def sleep_page():
                     dreams,
                     notes,
                 )
+
+                old_date = str(
+                    record.get('Date') or ''
+                ).strip()
+
+                start_review(old_date, 'sleep')
+
+                if old_date != date:
+                    start_review(date, 'sleep')
 
                 message = (
                     'Sleep record updated successfully.'
@@ -986,9 +997,16 @@ def sleep_page():
 
     def execute_delete(dialog, record):
         try:
+
+            record_date = str(
+                record.get('Date') or ''
+            ).strip()
+
             delete_sleep_record(
                 record.get('Sleep_ID')
             )
+
+            start_review(record_date, 'sleep')
 
             dialog.close()
             load_records()

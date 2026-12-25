@@ -1,5 +1,6 @@
 
 from nicegui import ui
+from services.data.daily_tracking import start_review
 
 from services.data.health import (
     get_health_records,
@@ -683,6 +684,8 @@ def health_page():
                     notes,
                 )
 
+                start_review(date, 'health')
+
                 message = (
                     'Health record added successfully.'
                 )
@@ -702,6 +705,15 @@ def health_page():
                     water_intake,
                     notes,
                 )
+
+                old_date = str(
+                    record.get('Date') or ''
+                ).strip()
+
+                start_review(old_date, 'health')
+
+                if old_date != date:
+                    start_review(date, 'health')
 
                 message = (
                     'Health record updated successfully.'
@@ -792,9 +804,15 @@ def health_page():
 
     def execute_delete(dialog, record):
         try:
+            record_date = str(
+                record.get('Date') or ''
+            ).strip()
+
             delete_health_record(
                 record.get('Health_ID')
             )
+
+            start_review(record_date, 'health')
 
             dialog.close()
             load_records()

@@ -132,6 +132,12 @@ NAVIGATION_SECTIONS = [
         'title': 'LIFE & CONTEXT',
         'items': [
             {
+                'label': 'Daily Tracker',
+                'icon': 'event_available',
+                'route': '/daily-tracker',
+                'key': 'daily_tracker',
+            },
+            {
                 'label': 'Days',
                 'icon': 'calendar_today',
                 'route': '/days',

@@ -2,6 +2,7 @@
 from database.queries import (
     get_all_expenses,
     get_expense_by_id,
+    get_expenses_by_date,
     add_expense as query_add_expense,
     update_expense as query_update_expense,
     delete_expense as query_delete_expense,
@@ -11,6 +12,8 @@ from database.queries import (
 def get_expenses():
     return get_all_expenses()
 
+def get_expenses_date(date):
+    return get_expenses_by_date(date)
 
 def get_expense(expense_id):
     return get_expense_by_id(expense_id)

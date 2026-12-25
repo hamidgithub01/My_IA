@@ -21,6 +21,7 @@ def get_table_count(table_name):
         "prediction_feedback",
         "recurring",
         "travel",
+        "daily_tracking_status",
     }
 
     if table_name not in allowed_tables:
@@ -54,6 +55,7 @@ def get_all_table_counts():
         "recurring",
         "travel",
         "sleep",
+        "daily_tracking_status",
     ]
 
     connection = None
@@ -162,7 +164,8 @@ def add_day(
         connection.close()
 
 def update_day(
-    date,
+    old_date,
+    new_date,
     day_type,
     work_status,
     health_impact,
@@ -180,6 +183,7 @@ def update_day(
         cursor.execute("""
             UPDATE days
             SET
+                Date = %s,
                 Day_Type = %s,
                 Work_Status = %s,
                 Health_Impact = %s,
@@ -192,6 +196,7 @@ def update_day(
                 Location = %s
             WHERE Date = %s
         """, (
+            new_date,
             day_type,
             work_status,
             health_impact,
@@ -202,12 +207,13 @@ def update_day(
             sleep_hours,
             social_activity,
             location,
-            date,
+            old_date,
         ))
         connection.commit()
     finally:
         cursor.close()
         connection.close()
+        
 
 def delete_day(date):
     connection = get_connection()
@@ -2356,4 +2362,241 @@ def get_table_explorer_data(
         if cursor is not None:
             cursor.close()
 
+        connection.close()
+
+# =========================================================
+# DAILY TRACKING
+# =========================================================
+
+def get_daily_tracking_status_by_date(date):
+    connection = get_connection()
+
+    try:
+        cursor = connection.cursor(dictionary=True)
+
+        cursor.execute(
+            """
+            SELECT
+                Date,
+                Section_Key,
+                Review_Status,
+                Created_At,
+                Updated_At
+            FROM daily_tracking_status
+            WHERE Date = %s
+            ORDER BY Section_Key
+            """,
+            (date,),
+        )
+
+        return cursor.fetchall()
+
+    finally:
+        cursor.close()
+        connection.close()
+
+
+def upsert_daily_tracking_status(
+    date,
+    section_key,
+    review_status,
+):
+    connection = get_connection()
+
+    try:
+        cursor = connection.cursor()
+
+        cursor.execute(
+            """
+            INSERT INTO daily_tracking_status (
+                Date,
+                Section_Key,
+                Review_Status
+            )
+            VALUES (%s, %s, %s)
+            ON DUPLICATE KEY UPDATE
+                Review_Status = VALUES(Review_Status)
+            """,
+            (
+                date,
+                section_key,
+                review_status,
+            ),
+        )
+
+        connection.commit()
+
+    finally:
+        cursor.close()
+        connection.close()
+
+
+# =========================================================
+# DAILY TRACKING - DATE-BASED RECORDS
+# =========================================================
+
+def get_expenses_by_date(date):
+    connection = get_connection()
+
+    try:
+        cursor = connection.cursor(dictionary=True)
+
+        cursor.execute(
+            """
+            SELECT *
+            FROM expenses
+            WHERE Date = %s
+            ORDER BY Time DESC, ID DESC
+            """,
+            (date,),
+        )
+
+        return cursor.fetchall()
+
+    finally:
+        cursor.close()
+        connection.close()
+
+
+def get_income_by_date(date):
+    connection = get_connection()
+
+    try:
+        cursor = connection.cursor(dictionary=True)
+
+        cursor.execute(
+            """
+            SELECT *
+            FROM income
+            WHERE Date = %s
+            ORDER BY Time DESC, ID DESC
+            """,
+            (date,),
+        )
+
+        return cursor.fetchall()
+
+    finally:
+        cursor.close()
+        connection.close()
+
+
+def get_events_by_date(date):
+    connection = get_connection()
+
+    try:
+        cursor = connection.cursor(dictionary=True)
+
+        cursor.execute(
+            """
+            SELECT *
+            FROM events
+            WHERE Date = %s
+            ORDER BY Time, ID
+            """,
+            (date,),
+        )
+
+        return cursor.fetchall()
+
+    finally:
+        cursor.close()
+        connection.close()
+
+
+def get_activities_by_date(date):
+    connection = get_connection()
+
+    try:
+        cursor = connection.cursor(dictionary=True)
+
+        cursor.execute(
+            """
+            SELECT *
+            FROM activities
+            WHERE Date = %s
+            ORDER BY Activity_ID
+            """,
+            (date,),
+        )
+
+        return cursor.fetchall()
+
+    finally:
+        cursor.close()
+        connection.close()
+
+
+def get_travel_by_date(date):
+    connection = get_connection()
+
+    try:
+        cursor = connection.cursor(dictionary=True)
+
+        cursor.execute(
+            """
+            SELECT *
+            FROM travel
+            WHERE Start_Date <= %s
+              AND (
+                    End_Date IS NULL
+                    OR End_Date >= %s
+              )
+            ORDER BY Start_Date DESC, Travel_ID DESC
+            """,
+            (date, date),
+        )
+
+        return cursor.fetchall()
+
+    finally:
+        cursor.close()
+        connection.close()
+
+
+def get_tracked_travel_dates_in_range(
+    start_date,
+    end_date=None,
+):
+    connection = get_connection()
+
+    try:
+        cursor = connection.cursor(
+            dictionary=True
+        )
+
+        if end_date is None:
+            cursor.execute(
+                """
+                SELECT Date
+                FROM daily_tracking_status
+                WHERE Section_Key = 'travel'
+                  AND Date >= %s
+                ORDER BY Date
+                """,
+                (start_date,),
+            )
+        else:
+            cursor.execute(
+                """
+                SELECT Date
+                FROM daily_tracking_status
+                WHERE Section_Key = 'travel'
+                  AND Date >= %s
+                  AND Date <= %s
+                ORDER BY Date
+                """,
+                (
+                    start_date,
+                    end_date,
+                ),
+            )
+
+        return [
+            record["Date"]
+            for record in cursor.fetchall()
+        ]
+
+    finally:
+        cursor.close()
         connection.close()

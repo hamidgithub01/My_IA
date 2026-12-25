@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 24, 2026 at 01:34 PM
+-- Generation Time: Dec 25, 2026 at 07:39 PM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -81,6 +81,34 @@ INSERT INTO `budgets` (`Month`, `Category`, `Limit`, `Notes`) VALUES
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `daily_tracking_status`
+--
+
+CREATE TABLE `daily_tracking_status` (
+  `Date` date NOT NULL,
+  `Section_Key` varchar(50) NOT NULL,
+  `Review_Status` varchar(30) NOT NULL DEFAULT 'NOT_STARTED',
+  `Created_At` timestamp NOT NULL DEFAULT current_timestamp(),
+  `Updated_At` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ;
+
+--
+-- Dumping data for table `daily_tracking_status`
+--
+
+INSERT INTO `daily_tracking_status` (`Date`, `Section_Key`, `Review_Status`, `Created_At`, `Updated_At`) VALUES
+('2026-12-24', 'activities', 'IN_PROGRESS', '2026-12-25 18:21:23', '2026-12-25 18:25:43'),
+('2026-12-24', 'income', 'CONFIRMED_NONE', '2026-12-25 18:26:59', '2026-12-25 18:26:59'),
+('2026-12-25', 'activities', 'NOT_REQUIRED', '2026-12-25 18:29:12', '2026-12-25 18:29:12'),
+('2026-12-25', 'days', 'REVIEWED', '2026-12-25 18:05:09', '2026-12-25 18:18:26'),
+('2026-12-25', 'expenses', 'CONFIRMED_NONE', '2026-12-25 18:27:38', '2026-12-25 18:27:38'),
+('2026-12-25', 'sleep', 'REVIEWED', '2026-12-25 18:06:42', '2026-12-25 18:06:48'),
+('2026-12-26', 'activities', 'IN_PROGRESS', '2026-12-25 18:18:45', '2026-12-25 18:18:45'),
+('2026-12-26', 'events', 'IN_PROGRESS', '2026-12-25 18:34:37', '2026-12-25 18:34:37');
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `days`
 --
 
@@ -145,7 +173,8 @@ INSERT INTO `days` (`Date`, `Day_Type`, `Work_Status`, `Health_Impact`, `Travel`
 ('2026-12-21', 'Workday', 'Working', 'None', 'No', 'No', 1, '', 8.0, 'Low', 'Ain Aouda'),
 ('2026-12-22', 'Workday', 'Working', 'None', 'No', 'No', 0, '', 8.0, 'Low', 'Ain Aouda'),
 ('2026-12-23', 'Workday', 'Working', 'None', 'No', 'No', 1, '', 8.0, 'Low', 'Ain Aouda'),
-('2026-12-24', 'Holiday', 'Off', 'None', 'No', 'No', 0, '', 3.0, 'Low', 'Ain Aouda');
+('2026-12-24', 'Holiday', 'Off', 'None', 'No', 'No', 0, '', 3.0, 'Low', 'Ain Aouda'),
+('2026-12-25', 'Holiday', 'Off', 'None', 'No', 'No', 2, '', 3.0, 'Low', 'Ain Aouda');
 
 -- --------------------------------------------------------
 
@@ -537,7 +566,7 @@ INSERT INTO `prediction_feedback` (`Feedback_ID`, `Prediction_Date`, `Target_Nam
 (36, '2026-12-22', 'Target_Expense_Total_1D', 110.0655, 2.5000, -107.5655, 4302.6200, 'regression', 'v1.0.3', '2026-11-26 12:06:23', '2026-11-26', 26),
 (37, '2026-12-23', 'Target_Expense_Total_1D', 125.8506, 160.0000, 34.1494, 21.3434, 'regression', 'v1.0.3', '2026-11-26 12:06:23', '2026-11-26', 27),
 (38, '2026-12-24', 'Target_Expense_Total_1D', 115.8445, 17.0000, -98.8445, 581.4382, 'regression', 'v1.0.3', '2026-11-26 12:06:23', '2026-11-26', 28),
-(39, '2026-12-25', 'Target_Expense_Total_1D', 121.0942, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-11-26 12:06:23', '2026-11-26', 29),
+(39, '2026-12-25', 'Target_Expense_Total_1D', 121.0942, 0.0000, -121.0942, NULL, 'regression', 'v1.0.3', '2026-11-26 12:06:23', '2026-11-26', 29),
 (40, '2026-12-26', 'Target_Expense_Total_1D', 120.0589, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-11-26 12:06:23', '2026-11-26', 30),
 (41, '2026-11-30', 'Target_Expense_Total_1D', 93.2555, 16.5000, -76.7555, 465.1848, 'regression', 'v1.0.3', '2026-11-29 14:54:26', '2026-11-29', 1),
 (42, '2026-12-01', 'Target_Expense_Total_1D', 124.5248, 2.5000, -122.0248, 4880.9920, 'regression', 'v1.0.3', '2026-11-29 14:54:26', '2026-11-29', 2),
@@ -564,7 +593,7 @@ INSERT INTO `prediction_feedback` (`Feedback_ID`, `Prediction_Date`, `Target_Nam
 (63, '2026-12-22', 'Target_Expense_Total_1D', 112.3250, 2.5000, -109.8250, 4393.0000, 'regression', 'v1.0.3', '2026-11-29 14:54:26', '2026-11-29', 23),
 (64, '2026-12-23', 'Target_Expense_Total_1D', 122.2026, 160.0000, 37.7974, 23.6234, 'regression', 'v1.0.3', '2026-11-29 14:54:26', '2026-11-29', 24),
 (65, '2026-12-24', 'Target_Expense_Total_1D', 116.3483, 17.0000, -99.3483, 584.4018, 'regression', 'v1.0.3', '2026-11-29 14:54:26', '2026-11-29', 25),
-(66, '2026-12-25', 'Target_Expense_Total_1D', 118.5362, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-11-29 14:54:26', '2026-11-29', 26),
+(66, '2026-12-25', 'Target_Expense_Total_1D', 118.5362, 0.0000, -118.5362, NULL, 'regression', 'v1.0.3', '2026-11-29 14:54:26', '2026-11-29', 26),
 (67, '2026-12-26', 'Target_Expense_Total_1D', 120.1654, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-11-29 14:54:26', '2026-11-29', 27),
 (68, '2026-12-27', 'Target_Expense_Total_1D', 125.3562, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-11-29 14:54:26', '2026-11-29', 28),
 (69, '2026-12-28', 'Target_Expense_Total_1D', 120.9742, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-11-29 14:54:26', '2026-11-29', 29),
@@ -597,7 +626,7 @@ INSERT INTO `prediction_feedback` (`Feedback_ID`, `Prediction_Date`, `Target_Nam
 (96, '2026-12-22', 'Target_Income_Total_1D', 0.0000, 134.4000, 134.4000, 100.0000, 'regression', 'v1.0.4', '2026-11-29 18:19:25', '2026-11-29', 23),
 (97, '2026-12-23', 'Target_Income_Total_1D', 0.0000, 0.0000, 0.0000, NULL, 'regression', 'v1.0.4', '2026-11-29 18:19:25', '2026-11-29', 24),
 (98, '2026-12-24', 'Target_Income_Total_1D', 0.0000, 0.0000, 0.0000, NULL, 'regression', 'v1.0.4', '2026-11-29 18:19:25', '2026-11-29', 25),
-(99, '2026-12-25', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-11-29 18:19:25', '2026-11-29', 26),
+(99, '2026-12-25', 'Target_Income_Total_1D', 0.0000, 0.0000, 0.0000, NULL, 'regression', 'v1.0.4', '2026-11-29 18:19:25', '2026-11-29', 26),
 (100, '2026-12-26', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-11-29 18:19:25', '2026-11-29', 27),
 (101, '2026-12-27', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-11-29 18:19:25', '2026-11-29', 28),
 (102, '2026-12-28', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-11-29 18:19:25', '2026-11-29', 29),
@@ -711,7 +740,7 @@ INSERT INTO `prediction_feedback` (`Feedback_ID`, `Prediction_Date`, `Target_Nam
 (210, '2026-12-22', 'Target_Expense_Total_1D', 103.6598, 2.5000, -101.1598, 4046.3920, 'regression', 'v1.0.3', '2026-12-02 16:26:16', '2026-12-02', 20),
 (211, '2026-12-23', 'Target_Expense_Total_1D', 100.4474, 160.0000, 59.5526, 37.2204, 'regression', 'v1.0.3', '2026-12-02 16:26:16', '2026-12-02', 21),
 (212, '2026-12-24', 'Target_Expense_Total_1D', 98.9823, 17.0000, -81.9823, 482.2488, 'regression', 'v1.0.3', '2026-12-02 16:26:16', '2026-12-02', 22),
-(213, '2026-12-25', 'Target_Expense_Total_1D', 106.4672, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-02 16:26:16', '2026-12-02', 23),
+(213, '2026-12-25', 'Target_Expense_Total_1D', 106.4672, 0.0000, -106.4672, NULL, 'regression', 'v1.0.3', '2026-12-02 16:26:16', '2026-12-02', 23),
 (214, '2026-12-26', 'Target_Expense_Total_1D', 99.2754, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-02 16:26:16', '2026-12-02', 24),
 (215, '2026-12-27', 'Target_Expense_Total_1D', 98.7277, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-02 16:26:16', '2026-12-02', 25),
 (216, '2026-12-28', 'Target_Expense_Total_1D', 95.6483, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-02 16:26:16', '2026-12-02', 26),
@@ -741,7 +770,7 @@ INSERT INTO `prediction_feedback` (`Feedback_ID`, `Prediction_Date`, `Target_Nam
 (240, '2026-12-22', 'Target_Income_Total_1D', 0.0000, 134.4000, 134.4000, 100.0000, 'regression', 'v1.0.4', '2026-12-02 16:26:18', '2026-12-02', 20),
 (241, '2026-12-23', 'Target_Income_Total_1D', 0.0000, 0.0000, 0.0000, NULL, 'regression', 'v1.0.4', '2026-12-02 16:26:18', '2026-12-02', 21),
 (242, '2026-12-24', 'Target_Income_Total_1D', 0.0000, 0.0000, 0.0000, NULL, 'regression', 'v1.0.4', '2026-12-02 16:26:18', '2026-12-02', 22),
-(243, '2026-12-25', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-02 16:26:18', '2026-12-02', 23),
+(243, '2026-12-25', 'Target_Income_Total_1D', 0.0000, 0.0000, 0.0000, NULL, 'regression', 'v1.0.4', '2026-12-02 16:26:18', '2026-12-02', 23),
 (244, '2026-12-26', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-02 16:26:18', '2026-12-02', 24),
 (245, '2026-12-27', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-02 16:26:18', '2026-12-02', 25),
 (246, '2026-12-28', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-02 16:26:18', '2026-12-02', 26),
@@ -852,9 +881,9 @@ INSERT INTO `prediction_feedback` (`Feedback_ID`, `Prediction_Date`, `Target_Nam
 (351, '2026-12-13', 'Target_Income_Total_1D', 1502.3311, 0.0000, -1502.3311, NULL, 'regression', 'v1.0.5', '2026-12-02 17:10:47', '2026-12-02', 11),
 (352, '2026-12-14', 'Target_Income_Total_1D', 142.3406, 134.4000, -7.9406, 5.9082, 'regression', 'v1.0.5', '2026-12-02 17:10:47', '2026-12-02', 12),
 (353, '2026-12-15', 'Target_Income_Total_1D', 0.0000, 224.0000, 224.0000, 100.0000, 'regression', 'v1.0.5', '2026-12-02 17:10:47', '2026-12-02', 13),
-(354, '2026-12-16', 'Target_Income_Total_1D', 778.5313, 224.0000, -554.5313, 247.5586, 'regression', 'v1.0.5', '2026-12-02 17:10:47', '2026-12-02', 14),
-(355, '2026-12-17', 'Target_Income_Total_1D', 806.3730, 134.4000, -671.9730, 499.9799, 'regression', 'v1.0.5', '2026-12-02 17:10:47', '2026-12-02', 15);
+(354, '2026-12-16', 'Target_Income_Total_1D', 778.5313, 224.0000, -554.5313, 247.5586, 'regression', 'v1.0.5', '2026-12-02 17:10:47', '2026-12-02', 14);
 INSERT INTO `prediction_feedback` (`Feedback_ID`, `Prediction_Date`, `Target_Name`, `Predicted_Value`, `Actual_Value`, `Error_Value`, `Error_Percentage`, `Model_Name`, `Model_Version`, `Created_At`, `Forecast_Origin_Date`, `Forecast_Horizon_Days`) VALUES
+(355, '2026-12-17', 'Target_Income_Total_1D', 806.3730, 134.4000, -671.9730, 499.9799, 'regression', 'v1.0.5', '2026-12-02 17:10:47', '2026-12-02', 15),
 (356, '2026-12-18', 'Target_Income_Total_1D', 583.0093, 224.0000, -359.0093, 160.2720, 'regression', 'v1.0.5', '2026-12-02 17:10:47', '2026-12-02', 16),
 (357, '2026-12-19', 'Target_Income_Total_1D', 616.0804, 134.4000, -481.6804, 358.3932, 'regression', 'v1.0.5', '2026-12-02 17:10:47', '2026-12-02', 17),
 (358, '2026-12-20', 'Target_Income_Total_1D', 559.2104, 0.0000, -559.2104, NULL, 'regression', 'v1.0.5', '2026-12-02 17:10:47', '2026-12-02', 18),
@@ -862,7 +891,7 @@ INSERT INTO `prediction_feedback` (`Feedback_ID`, `Prediction_Date`, `Target_Nam
 (360, '2026-12-22', 'Target_Income_Total_1D', 1165.8175, 134.4000, -1031.4175, 767.4237, 'regression', 'v1.0.5', '2026-12-02 17:10:47', '2026-12-02', 20),
 (361, '2026-12-23', 'Target_Income_Total_1D', 600.8008, 0.0000, -600.8008, NULL, 'regression', 'v1.0.5', '2026-12-02 17:10:47', '2026-12-02', 21),
 (362, '2026-12-24', 'Target_Income_Total_1D', 607.9005, 0.0000, -607.9005, NULL, 'regression', 'v1.0.5', '2026-12-02 17:10:47', '2026-12-02', 22),
-(363, '2026-12-25', 'Target_Income_Total_1D', 455.3887, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-02 17:10:47', '2026-12-02', 23),
+(363, '2026-12-25', 'Target_Income_Total_1D', 455.3887, 0.0000, -455.3887, NULL, 'regression', 'v1.0.5', '2026-12-02 17:10:47', '2026-12-02', 23),
 (364, '2026-12-26', 'Target_Income_Total_1D', 512.3860, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-02 17:10:47', '2026-12-02', 24),
 (365, '2026-12-27', 'Target_Income_Total_1D', 593.2477, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-02 17:10:47', '2026-12-02', 25),
 (366, '2026-12-28', 'Target_Income_Total_1D', 621.5212, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-02 17:10:47', '2026-12-02', 26),
@@ -949,7 +978,7 @@ INSERT INTO `prediction_feedback` (`Feedback_ID`, `Prediction_Date`, `Target_Nam
 (447, '2026-12-22', 'Target_Expense_Total_1D', 102.2189, 2.5000, -99.7189, 3988.7560, 'regression', 'v1.0.3', '2026-12-05 15:42:14', '2026-12-05', 17),
 (448, '2026-12-23', 'Target_Expense_Total_1D', 101.8261, 160.0000, 58.1739, 36.3587, 'regression', 'v1.0.3', '2026-12-05 15:42:14', '2026-12-05', 18),
 (449, '2026-12-24', 'Target_Expense_Total_1D', 99.3524, 17.0000, -82.3524, 484.4259, 'regression', 'v1.0.3', '2026-12-05 15:42:14', '2026-12-05', 19),
-(450, '2026-12-25', 'Target_Expense_Total_1D', 107.0554, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-05 15:42:14', '2026-12-05', 20),
+(450, '2026-12-25', 'Target_Expense_Total_1D', 107.0554, 0.0000, -107.0554, NULL, 'regression', 'v1.0.3', '2026-12-05 15:42:14', '2026-12-05', 20),
 (451, '2026-12-26', 'Target_Expense_Total_1D', 106.3742, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-05 15:42:14', '2026-12-05', 21),
 (452, '2026-12-27', 'Target_Expense_Total_1D', 111.8395, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-05 15:42:14', '2026-12-05', 22),
 (453, '2026-12-28', 'Target_Expense_Total_1D', 111.1635, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-05 15:42:14', '2026-12-05', 23),
@@ -979,7 +1008,7 @@ INSERT INTO `prediction_feedback` (`Feedback_ID`, `Prediction_Date`, `Target_Nam
 (477, '2026-12-22', 'Target_Income_Total_1D', 0.0000, 134.4000, 134.4000, 100.0000, 'regression', 'v1.0.5', '2026-12-05 15:42:18', '2026-12-05', 17),
 (478, '2026-12-23', 'Target_Income_Total_1D', 0.0000, 0.0000, 0.0000, NULL, 'regression', 'v1.0.5', '2026-12-05 15:42:18', '2026-12-05', 18),
 (479, '2026-12-24', 'Target_Income_Total_1D', 0.0000, 0.0000, 0.0000, NULL, 'regression', 'v1.0.5', '2026-12-05 15:42:18', '2026-12-05', 19),
-(480, '2026-12-25', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-05 15:42:19', '2026-12-05', 20),
+(480, '2026-12-25', 'Target_Income_Total_1D', 0.0000, 0.0000, 0.0000, NULL, 'regression', 'v1.0.5', '2026-12-05 15:42:19', '2026-12-05', 20),
 (481, '2026-12-26', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-05 15:42:19', '2026-12-05', 21),
 (482, '2026-12-27', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-05 15:42:19', '2026-12-05', 22),
 (483, '2026-12-28', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-05 15:42:19', '2026-12-05', 23),
@@ -1098,7 +1127,7 @@ INSERT INTO `prediction_feedback` (`Feedback_ID`, `Prediction_Date`, `Target_Nam
 (596, '2026-12-22', 'Target_Expense_Total_1D', 79.8159, 2.5000, -77.3159, 3092.6360, 'regression', 'v1.0.3', '2026-12-06 14:26:08', '2026-12-06', 16),
 (597, '2026-12-23', 'Target_Expense_Total_1D', 79.1621, 160.0000, 80.8379, 50.5237, 'regression', 'v1.0.3', '2026-12-06 14:26:08', '2026-12-06', 17),
 (598, '2026-12-24', 'Target_Expense_Total_1D', 76.3241, 17.0000, -59.3241, 348.9653, 'regression', 'v1.0.3', '2026-12-06 14:26:08', '2026-12-06', 18),
-(599, '2026-12-25', 'Target_Expense_Total_1D', 83.4664, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-06 14:26:08', '2026-12-06', 19),
+(599, '2026-12-25', 'Target_Expense_Total_1D', 83.4664, 0.0000, -83.4664, NULL, 'regression', 'v1.0.3', '2026-12-06 14:26:08', '2026-12-06', 19),
 (600, '2026-12-26', 'Target_Expense_Total_1D', 79.9179, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-06 14:26:08', '2026-12-06', 20),
 (601, '2026-12-27', 'Target_Expense_Total_1D', 86.4486, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-06 14:26:08', '2026-12-06', 21),
 (602, '2026-12-28', 'Target_Expense_Total_1D', 82.3676, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-06 14:26:08', '2026-12-06', 22),
@@ -1128,7 +1157,7 @@ INSERT INTO `prediction_feedback` (`Feedback_ID`, `Prediction_Date`, `Target_Nam
 (626, '2026-12-22', 'Target_Income_Total_1D', 0.0000, 134.4000, 134.4000, 100.0000, 'regression', 'v1.0.5', '2026-12-06 14:26:14', '2026-12-06', 16),
 (627, '2026-12-23', 'Target_Income_Total_1D', 0.0000, 0.0000, 0.0000, NULL, 'regression', 'v1.0.5', '2026-12-06 14:26:14', '2026-12-06', 17),
 (628, '2026-12-24', 'Target_Income_Total_1D', 0.0000, 0.0000, 0.0000, NULL, 'regression', 'v1.0.5', '2026-12-06 14:26:14', '2026-12-06', 18),
-(629, '2026-12-25', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-06 14:26:14', '2026-12-06', 19),
+(629, '2026-12-25', 'Target_Income_Total_1D', 0.0000, 0.0000, 0.0000, NULL, 'regression', 'v1.0.5', '2026-12-06 14:26:14', '2026-12-06', 19),
 (630, '2026-12-26', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-06 14:26:14', '2026-12-06', 20),
 (631, '2026-12-27', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-06 14:26:14', '2026-12-06', 21),
 (632, '2026-12-28', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-06 14:26:14', '2026-12-06', 22),
@@ -1213,10 +1242,10 @@ INSERT INTO `prediction_feedback` (`Feedback_ID`, `Prediction_Date`, `Target_Nam
 (711, '2026-12-17', 'Target_Income_Days_1D', 0.0129, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-06 14:26:16', '2026-12-06', 11),
 (712, '2026-12-18', 'Target_Income_Days_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-06 14:26:16', '2026-12-06', 12),
 (713, '2026-12-19', 'Target_Income_Days_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-06 14:26:16', '2026-12-06', 13),
-(714, '2026-12-20', 'Target_Income_Days_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-06 14:26:16', '2026-12-06', 14),
-(715, '2026-12-21', 'Target_Income_Days_1D', 0.9417, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-06 14:26:16', '2026-12-06', 15),
-(716, '2026-12-22', 'Target_Income_Days_1D', 1.7448, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-06 14:26:16', '2026-12-06', 16);
+(714, '2026-12-20', 'Target_Income_Days_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-06 14:26:16', '2026-12-06', 14);
 INSERT INTO `prediction_feedback` (`Feedback_ID`, `Prediction_Date`, `Target_Name`, `Predicted_Value`, `Actual_Value`, `Error_Value`, `Error_Percentage`, `Model_Name`, `Model_Version`, `Created_At`, `Forecast_Origin_Date`, `Forecast_Horizon_Days`) VALUES
+(715, '2026-12-21', 'Target_Income_Days_1D', 0.9417, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-06 14:26:16', '2026-12-06', 15),
+(716, '2026-12-22', 'Target_Income_Days_1D', 1.7448, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-06 14:26:16', '2026-12-06', 16),
 (717, '2026-12-23', 'Target_Income_Days_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-06 14:26:16', '2026-12-06', 17),
 (718, '2026-12-24', 'Target_Income_Days_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-06 14:26:16', '2026-12-06', 18),
 (719, '2026-12-25', 'Target_Income_Days_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-06 14:26:16', '2026-12-06', 19),
@@ -1247,7 +1276,7 @@ INSERT INTO `prediction_feedback` (`Feedback_ID`, `Prediction_Date`, `Target_Nam
 (744, '2026-12-22', 'Target_Expense_Total_1D', 98.1551, 2.5000, -95.6551, 3826.2040, 'regression', 'v1.0.3', '2026-12-08 22:10:23', '2026-12-08', 14),
 (745, '2026-12-23', 'Target_Expense_Total_1D', 97.1068, 160.0000, 62.8932, 39.3082, 'regression', 'v1.0.3', '2026-12-08 22:10:23', '2026-12-08', 15),
 (746, '2026-12-24', 'Target_Expense_Total_1D', 96.5649, 17.0000, -79.5649, 468.0288, 'regression', 'v1.0.3', '2026-12-08 22:10:23', '2026-12-08', 16),
-(747, '2026-12-25', 'Target_Expense_Total_1D', 103.2432, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-08 22:10:23', '2026-12-08', 17),
+(747, '2026-12-25', 'Target_Expense_Total_1D', 103.2432, 0.0000, -103.2432, NULL, 'regression', 'v1.0.3', '2026-12-08 22:10:23', '2026-12-08', 17),
 (748, '2026-12-26', 'Target_Expense_Total_1D', 99.4921, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-08 22:10:23', '2026-12-08', 18),
 (749, '2026-12-27', 'Target_Expense_Total_1D', 102.4509, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-08 22:10:23', '2026-12-08', 19),
 (750, '2026-12-28', 'Target_Expense_Total_1D', 96.8610, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-08 22:10:23', '2026-12-08', 20),
@@ -1277,7 +1306,7 @@ INSERT INTO `prediction_feedback` (`Feedback_ID`, `Prediction_Date`, `Target_Nam
 (774, '2026-12-22', 'Target_Income_Total_1D', 0.0000, 134.4000, 134.4000, 100.0000, 'regression', 'v1.0.5', '2026-12-08 22:10:26', '2026-12-08', 14),
 (775, '2026-12-23', 'Target_Income_Total_1D', 0.0000, 0.0000, 0.0000, NULL, 'regression', 'v1.0.5', '2026-12-08 22:10:26', '2026-12-08', 15),
 (776, '2026-12-24', 'Target_Income_Total_1D', 0.0000, 0.0000, 0.0000, NULL, 'regression', 'v1.0.5', '2026-12-08 22:10:26', '2026-12-08', 16),
-(777, '2026-12-25', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-08 22:10:26', '2026-12-08', 17),
+(777, '2026-12-25', 'Target_Income_Total_1D', 0.0000, 0.0000, 0.0000, NULL, 'regression', 'v1.0.5', '2026-12-08 22:10:26', '2026-12-08', 17),
 (778, '2026-12-26', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-08 22:10:26', '2026-12-08', 18),
 (779, '2026-12-27', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-08 22:10:26', '2026-12-08', 19),
 (780, '2026-12-28', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-08 22:10:26', '2026-12-08', 20),
@@ -1395,7 +1424,7 @@ INSERT INTO `prediction_feedback` (`Feedback_ID`, `Prediction_Date`, `Target_Nam
 (892, '2026-12-22', 'Target_Expense_Total_1D', 92.1135, 2.5000, -89.6135, 3584.5400, 'regression', 'v1.0.3', '2026-12-10 21:58:26', '2026-12-10', 12),
 (893, '2026-12-23', 'Target_Expense_Total_1D', 95.6252, 160.0000, 64.3748, 40.2342, 'regression', 'v1.0.3', '2026-12-10 21:58:26', '2026-12-10', 13),
 (894, '2026-12-24', 'Target_Expense_Total_1D', 96.9886, 17.0000, -79.9886, 470.5212, 'regression', 'v1.0.3', '2026-12-10 21:58:26', '2026-12-10', 14),
-(895, '2026-12-25', 'Target_Expense_Total_1D', 103.6247, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-10 21:58:26', '2026-12-10', 15),
+(895, '2026-12-25', 'Target_Expense_Total_1D', 103.6247, 0.0000, -103.6247, NULL, 'regression', 'v1.0.3', '2026-12-10 21:58:26', '2026-12-10', 15),
 (896, '2026-12-26', 'Target_Expense_Total_1D', 99.8838, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-10 21:58:26', '2026-12-10', 16),
 (897, '2026-12-27', 'Target_Expense_Total_1D', 103.0666, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-10 21:58:26', '2026-12-10', 17),
 (898, '2026-12-28', 'Target_Expense_Total_1D', 97.5474, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-10 21:58:26', '2026-12-10', 18),
@@ -1425,7 +1454,7 @@ INSERT INTO `prediction_feedback` (`Feedback_ID`, `Prediction_Date`, `Target_Nam
 (922, '2026-12-22', 'Target_Income_Total_1D', 0.0000, 134.4000, 134.4000, 100.0000, 'regression', 'v1.0.5', '2026-12-10 21:58:29', '2026-12-10', 12),
 (923, '2026-12-23', 'Target_Income_Total_1D', 0.0000, 0.0000, 0.0000, NULL, 'regression', 'v1.0.5', '2026-12-10 21:58:29', '2026-12-10', 13),
 (924, '2026-12-24', 'Target_Income_Total_1D', 0.0000, 0.0000, 0.0000, NULL, 'regression', 'v1.0.5', '2026-12-10 21:58:29', '2026-12-10', 14),
-(925, '2026-12-25', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-10 21:58:29', '2026-12-10', 15),
+(925, '2026-12-25', 'Target_Income_Total_1D', 0.0000, 0.0000, 0.0000, NULL, 'regression', 'v1.0.5', '2026-12-10 21:58:29', '2026-12-10', 15),
 (926, '2026-12-26', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-10 21:58:29', '2026-12-10', 16),
 (927, '2026-12-27', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-10 21:58:29', '2026-12-10', 17),
 (928, '2026-12-28', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-10 21:58:29', '2026-12-10', 18),
@@ -1543,7 +1572,7 @@ INSERT INTO `prediction_feedback` (`Feedback_ID`, `Prediction_Date`, `Target_Nam
 (1040, '2026-12-22', 'Target_Expense_Total_1D', 57.2214, 2.5000, -54.7214, 2188.8560, 'regression', 'v1.0.3', '2026-12-12 18:21:29', '2026-12-12', 10),
 (1041, '2026-12-23', 'Target_Expense_Total_1D', 63.7690, 160.0000, 96.2310, 60.1444, 'regression', 'v1.0.3', '2026-12-12 18:21:29', '2026-12-12', 11),
 (1042, '2026-12-24', 'Target_Expense_Total_1D', 70.8405, 17.0000, -53.8405, 316.7088, 'regression', 'v1.0.3', '2026-12-12 18:21:29', '2026-12-12', 12),
-(1043, '2026-12-25', 'Target_Expense_Total_1D', 92.0663, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-12 18:21:29', '2026-12-12', 13),
+(1043, '2026-12-25', 'Target_Expense_Total_1D', 92.0663, 0.0000, -92.0663, NULL, 'regression', 'v1.0.3', '2026-12-12 18:21:29', '2026-12-12', 13),
 (1044, '2026-12-26', 'Target_Expense_Total_1D', 90.1638, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-12 18:21:29', '2026-12-12', 14),
 (1045, '2026-12-27', 'Target_Expense_Total_1D', 92.8463, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-12 18:21:29', '2026-12-12', 15),
 (1046, '2026-12-28', 'Target_Expense_Total_1D', 88.5147, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-12 18:21:29', '2026-12-12', 16),
@@ -1573,10 +1602,10 @@ INSERT INTO `prediction_feedback` (`Feedback_ID`, `Prediction_Date`, `Target_Nam
 (1070, '2026-12-22', 'Target_Income_Total_1D', 1446.1030, 134.4000, -1311.7030, 975.9695, 'regression', 'v1.0.5', '2026-12-12 18:21:36', '2026-12-12', 10),
 (1071, '2026-12-23', 'Target_Income_Total_1D', 523.4339, 0.0000, -523.4339, NULL, 'regression', 'v1.0.5', '2026-12-12 18:21:36', '2026-12-12', 11),
 (1072, '2026-12-24', 'Target_Income_Total_1D', 132.3917, 0.0000, -132.3917, NULL, 'regression', 'v1.0.5', '2026-12-12 18:21:36', '2026-12-12', 12),
-(1073, '2026-12-25', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-12 18:21:36', '2026-12-12', 13),
-(1074, '2026-12-26', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-12 18:21:36', '2026-12-12', 14),
-(1075, '2026-12-27', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-12 18:21:36', '2026-12-12', 15);
+(1073, '2026-12-25', 'Target_Income_Total_1D', 0.0000, 0.0000, 0.0000, NULL, 'regression', 'v1.0.5', '2026-12-12 18:21:36', '2026-12-12', 13);
 INSERT INTO `prediction_feedback` (`Feedback_ID`, `Prediction_Date`, `Target_Name`, `Predicted_Value`, `Actual_Value`, `Error_Value`, `Error_Percentage`, `Model_Name`, `Model_Version`, `Created_At`, `Forecast_Origin_Date`, `Forecast_Horizon_Days`) VALUES
+(1074, '2026-12-26', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-12 18:21:36', '2026-12-12', 14),
+(1075, '2026-12-27', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-12 18:21:36', '2026-12-12', 15),
 (1076, '2026-12-28', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-12 18:21:36', '2026-12-12', 16),
 (1077, '2026-12-29', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-12 18:21:36', '2026-12-12', 17),
 (1078, '2026-12-30', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-12 18:21:36', '2026-12-12', 18),
@@ -1693,7 +1722,7 @@ INSERT INTO `prediction_feedback` (`Feedback_ID`, `Prediction_Date`, `Target_Nam
 (1189, '2026-12-22', 'Target_Expense_Total_1D', 44.7884, 2.5000, -42.2884, 1691.5360, 'regression', 'v1.0.3', '2026-12-13 01:24:56', '2026-12-13', 9),
 (1190, '2026-12-23', 'Target_Expense_Total_1D', 47.6757, 160.0000, 112.3243, 70.2027, 'regression', 'v1.0.3', '2026-12-13 01:24:56', '2026-12-13', 10),
 (1191, '2026-12-24', 'Target_Expense_Total_1D', 48.6356, 17.0000, -31.6356, 186.0918, 'regression', 'v1.0.3', '2026-12-13 01:24:56', '2026-12-13', 11),
-(1192, '2026-12-25', 'Target_Expense_Total_1D', 53.9222, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-13 01:24:56', '2026-12-13', 12),
+(1192, '2026-12-25', 'Target_Expense_Total_1D', 53.9222, 0.0000, -53.9222, NULL, 'regression', 'v1.0.3', '2026-12-13 01:24:56', '2026-12-13', 12),
 (1193, '2026-12-26', 'Target_Expense_Total_1D', 52.9632, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-13 01:24:56', '2026-12-13', 13),
 (1194, '2026-12-27', 'Target_Expense_Total_1D', 83.9206, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-13 01:24:56', '2026-12-13', 14),
 (1195, '2026-12-28', 'Target_Expense_Total_1D', 79.1361, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-13 01:24:56', '2026-12-13', 15),
@@ -1723,7 +1752,7 @@ INSERT INTO `prediction_feedback` (`Feedback_ID`, `Prediction_Date`, `Target_Nam
 (1219, '2026-12-22', 'Target_Income_Total_1D', 1686.3398, 134.4000, -1551.9398, 1154.7171, 'regression', 'v1.0.5', '2026-12-13 01:24:59', '2026-12-13', 9),
 (1220, '2026-12-23', 'Target_Income_Total_1D', 865.1570, 0.0000, -865.1570, NULL, 'regression', 'v1.0.5', '2026-12-13 01:24:59', '2026-12-13', 10),
 (1221, '2026-12-24', 'Target_Income_Total_1D', 642.5644, 0.0000, -642.5644, NULL, 'regression', 'v1.0.5', '2026-12-13 01:24:59', '2026-12-13', 11),
-(1222, '2026-12-25', 'Target_Income_Total_1D', 575.8723, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-13 01:24:59', '2026-12-13', 12),
+(1222, '2026-12-25', 'Target_Income_Total_1D', 575.8723, 0.0000, -575.8723, NULL, 'regression', 'v1.0.5', '2026-12-13 01:24:59', '2026-12-13', 12),
 (1223, '2026-12-26', 'Target_Income_Total_1D', 525.8762, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-13 01:24:59', '2026-12-13', 13),
 (1224, '2026-12-27', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-13 01:24:59', '2026-12-13', 14),
 (1225, '2026-12-28', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-13 01:24:59', '2026-12-13', 15),
@@ -1833,7 +1862,7 @@ INSERT INTO `prediction_feedback` (`Feedback_ID`, `Prediction_Date`, `Target_Nam
 (1329, '2027-01-11', 'Target_Income_Days_1D', 1.1130, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-13 01:25:02', '2026-12-13', 29),
 (1330, '2027-01-12', 'Target_Income_Days_1D', 0.7078, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-13 01:25:02', '2026-12-13', 30),
 (1331, '2026-12-24', 'Target_Expense_Total_1D', 18.2007, 17.0000, -1.2007, 7.0629, 'regression', 'v1.0.3', '2026-12-23 21:10:40', '2026-12-23', 1),
-(1332, '2026-12-25', 'Target_Expense_Total_1D', 23.7592, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-23 21:10:40', '2026-12-23', 2),
+(1332, '2026-12-25', 'Target_Expense_Total_1D', 23.7592, 0.0000, -23.7592, NULL, 'regression', 'v1.0.3', '2026-12-23 21:10:40', '2026-12-23', 2),
 (1333, '2026-12-26', 'Target_Expense_Total_1D', 44.8045, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-23 21:10:40', '2026-12-23', 3),
 (1334, '2026-12-27', 'Target_Expense_Total_1D', 48.4084, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-23 21:10:40', '2026-12-23', 4),
 (1335, '2026-12-28', 'Target_Expense_Total_1D', 39.6694, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-23 21:10:40', '2026-12-23', 5),
@@ -1863,7 +1892,7 @@ INSERT INTO `prediction_feedback` (`Feedback_ID`, `Prediction_Date`, `Target_Nam
 (1359, '2027-01-21', 'Target_Expense_Total_1D', 77.3740, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-23 21:10:41', '2026-12-23', 29),
 (1360, '2027-01-22', 'Target_Expense_Total_1D', 106.3160, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-23 21:10:41', '2026-12-23', 30),
 (1361, '2026-12-24', 'Target_Income_Total_1D', 218.4691, 0.0000, -218.4691, NULL, 'regression', 'v1.0.5', '2026-12-23 21:11:04', '2026-12-23', 1),
-(1362, '2026-12-25', 'Target_Income_Total_1D', 32.7776, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-23 21:11:04', '2026-12-23', 2),
+(1362, '2026-12-25', 'Target_Income_Total_1D', 32.7776, 0.0000, -32.7776, NULL, 'regression', 'v1.0.5', '2026-12-23 21:11:04', '2026-12-23', 2),
 (1363, '2026-12-26', 'Target_Income_Total_1D', 320.8772, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-23 21:11:04', '2026-12-23', 3),
 (1364, '2026-12-27', 'Target_Income_Total_1D', 553.2698, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-23 21:11:04', '2026-12-23', 4),
 (1365, '2026-12-28', 'Target_Income_Total_1D', 547.7814, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-23 21:11:04', '2026-12-23', 5),
@@ -1892,7 +1921,7 @@ INSERT INTO `prediction_feedback` (`Feedback_ID`, `Prediction_Date`, `Target_Nam
 (1388, '2027-01-20', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-23 21:11:04', '2026-12-23', 28),
 (1389, '2027-01-21', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-23 21:11:04', '2026-12-23', 29),
 (1390, '2027-01-22', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-23 21:11:04', '2026-12-23', 30),
-(1391, '2026-12-25', 'Target_Expense_Total_1D', 92.7058, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-24 11:18:39', '2026-12-24', 1),
+(1391, '2026-12-25', 'Target_Expense_Total_1D', 92.7058, 0.0000, -92.7058, NULL, 'regression', 'v1.0.3', '2026-12-24 11:18:39', '2026-12-24', 1),
 (1392, '2026-12-26', 'Target_Expense_Total_1D', 118.1016, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-24 11:18:40', '2026-12-24', 2),
 (1393, '2026-12-27', 'Target_Expense_Total_1D', 113.1204, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-24 11:18:40', '2026-12-24', 3),
 (1394, '2026-12-28', 'Target_Expense_Total_1D', 108.4094, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-24 11:18:40', '2026-12-24', 4),
@@ -1922,7 +1951,7 @@ INSERT INTO `prediction_feedback` (`Feedback_ID`, `Prediction_Date`, `Target_Nam
 (1418, '2027-01-21', 'Target_Expense_Total_1D', 146.6784, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-24 11:18:40', '2026-12-24', 28),
 (1419, '2027-01-22', 'Target_Expense_Total_1D', 166.4155, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-24 11:18:40', '2026-12-24', 29),
 (1420, '2027-01-23', 'Target_Expense_Total_1D', 157.2690, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-24 11:18:40', '2026-12-24', 30),
-(1421, '2026-12-25', 'Target_Income_Total_1D', 263.6649, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-24 11:18:44', '2026-12-24', 1),
+(1421, '2026-12-25', 'Target_Income_Total_1D', 263.6649, 0.0000, -263.6649, NULL, 'regression', 'v1.0.5', '2026-12-24 11:18:44', '2026-12-24', 1),
 (1422, '2026-12-26', 'Target_Income_Total_1D', 601.3129, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-24 11:18:44', '2026-12-24', 2),
 (1423, '2026-12-27', 'Target_Income_Total_1D', 578.1048, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-24 11:18:44', '2026-12-24', 3),
 (1424, '2026-12-28', 'Target_Income_Total_1D', 516.9415, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-24 11:18:44', '2026-12-24', 4),
@@ -1935,10 +1964,10 @@ INSERT INTO `prediction_feedback` (`Feedback_ID`, `Prediction_Date`, `Target_Nam
 (1431, '2027-01-04', 'Target_Income_Total_1D', 619.2169, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-24 11:18:44', '2026-12-24', 11),
 (1432, '2027-01-05', 'Target_Income_Total_1D', 523.1458, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-24 11:18:44', '2026-12-24', 12),
 (1433, '2027-01-06', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-24 11:18:44', '2026-12-24', 13),
-(1434, '2027-01-07', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-24 11:18:44', '2026-12-24', 14),
-(1435, '2027-01-08', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-24 11:18:44', '2026-12-24', 15),
-(1436, '2027-01-09', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-24 11:18:44', '2026-12-24', 16);
+(1434, '2027-01-07', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-24 11:18:44', '2026-12-24', 14);
 INSERT INTO `prediction_feedback` (`Feedback_ID`, `Prediction_Date`, `Target_Name`, `Predicted_Value`, `Actual_Value`, `Error_Value`, `Error_Percentage`, `Model_Name`, `Model_Version`, `Created_At`, `Forecast_Origin_Date`, `Forecast_Horizon_Days`) VALUES
+(1435, '2027-01-08', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-24 11:18:44', '2026-12-24', 15),
+(1436, '2027-01-09', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-24 11:18:44', '2026-12-24', 16),
 (1437, '2027-01-10', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-24 11:18:44', '2026-12-24', 17),
 (1438, '2027-01-11', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-24 11:18:44', '2026-12-24', 18),
 (1439, '2027-01-12', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-24 11:18:44', '2026-12-24', 19),
@@ -2042,7 +2071,157 @@ INSERT INTO `prediction_feedback` (`Feedback_ID`, `Prediction_Date`, `Target_Nam
 (1537, '2027-01-20', 'Target_Income_Days_1D', 0.6644, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-24 11:18:46', '2026-12-24', 27),
 (1538, '2027-01-21', 'Target_Income_Days_1D', 0.4189, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-24 11:18:46', '2026-12-24', 28),
 (1539, '2027-01-22', 'Target_Income_Days_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-24 11:18:46', '2026-12-24', 29),
-(1540, '2027-01-23', 'Target_Income_Days_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-24 11:18:46', '2026-12-24', 30);
+(1540, '2027-01-23', 'Target_Income_Days_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-24 11:18:46', '2026-12-24', 30),
+(1541, '2026-12-26', 'Target_Expense_Total_1D', 82.5942, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-25 01:59:29', '2026-12-25', 1),
+(1542, '2026-12-27', 'Target_Expense_Total_1D', 89.6426, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-25 01:59:29', '2026-12-25', 2),
+(1543, '2026-12-28', 'Target_Expense_Total_1D', 88.3292, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-25 01:59:29', '2026-12-25', 3),
+(1544, '2026-12-29', 'Target_Expense_Total_1D', 97.0070, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-25 01:59:29', '2026-12-25', 4),
+(1545, '2026-12-30', 'Target_Expense_Total_1D', 95.8967, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-25 01:59:29', '2026-12-25', 5),
+(1546, '2026-12-31', 'Target_Expense_Total_1D', 91.8162, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-25 01:59:29', '2026-12-25', 6),
+(1547, '2027-01-01', 'Target_Expense_Total_1D', 94.0499, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-25 01:59:29', '2026-12-25', 7),
+(1548, '2027-01-02', 'Target_Expense_Total_1D', 92.5839, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-25 01:59:29', '2026-12-25', 8),
+(1549, '2027-01-03', 'Target_Expense_Total_1D', 96.1839, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-25 01:59:29', '2026-12-25', 9),
+(1550, '2027-01-04', 'Target_Expense_Total_1D', 92.1609, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-25 01:59:29', '2026-12-25', 10),
+(1551, '2027-01-05', 'Target_Expense_Total_1D', 101.1966, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-25 01:59:29', '2026-12-25', 11),
+(1552, '2027-01-06', 'Target_Expense_Total_1D', 104.8631, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-25 01:59:29', '2026-12-25', 12),
+(1553, '2027-01-07', 'Target_Expense_Total_1D', 100.4631, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-25 01:59:29', '2026-12-25', 13),
+(1554, '2027-01-08', 'Target_Expense_Total_1D', 112.7598, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-25 01:59:29', '2026-12-25', 14),
+(1555, '2027-01-09', 'Target_Expense_Total_1D', 111.3199, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-25 01:59:29', '2026-12-25', 15),
+(1556, '2027-01-10', 'Target_Expense_Total_1D', 113.9704, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-25 01:59:29', '2026-12-25', 16),
+(1557, '2027-01-11', 'Target_Expense_Total_1D', 111.2269, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-25 01:59:29', '2026-12-25', 17),
+(1558, '2027-01-12', 'Target_Expense_Total_1D', 116.8079, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-25 01:59:29', '2026-12-25', 18),
+(1559, '2027-01-13', 'Target_Expense_Total_1D', 112.9813, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-25 01:59:29', '2026-12-25', 19),
+(1560, '2027-01-14', 'Target_Expense_Total_1D', 111.6164, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-25 01:59:29', '2026-12-25', 20),
+(1561, '2027-01-15', 'Target_Expense_Total_1D', 117.5928, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-25 01:59:29', '2026-12-25', 21),
+(1562, '2027-01-16', 'Target_Expense_Total_1D', 115.7294, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-25 01:59:29', '2026-12-25', 22),
+(1563, '2027-01-17', 'Target_Expense_Total_1D', 118.6849, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-25 01:59:29', '2026-12-25', 23),
+(1564, '2027-01-18', 'Target_Expense_Total_1D', 116.7332, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-25 01:59:29', '2026-12-25', 24),
+(1565, '2027-01-19', 'Target_Expense_Total_1D', 123.6987, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-25 01:59:29', '2026-12-25', 25),
+(1566, '2027-01-20', 'Target_Expense_Total_1D', 120.2527, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-25 01:59:29', '2026-12-25', 26),
+(1567, '2027-01-21', 'Target_Expense_Total_1D', 122.7176, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-25 01:59:29', '2026-12-25', 27),
+(1568, '2027-01-22', 'Target_Expense_Total_1D', 135.5548, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-25 01:59:29', '2026-12-25', 28),
+(1569, '2027-01-23', 'Target_Expense_Total_1D', 129.9547, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-25 01:59:29', '2026-12-25', 29),
+(1570, '2027-01-24', 'Target_Expense_Total_1D', 136.2517, NULL, NULL, NULL, 'regression', 'v1.0.3', '2026-12-25 01:59:29', '2026-12-25', 30),
+(1571, '2026-12-26', 'Target_Income_Total_1D', 387.1333, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-25 01:59:31', '2026-12-25', 1),
+(1572, '2026-12-27', 'Target_Income_Total_1D', 482.6325, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-25 01:59:31', '2026-12-25', 2),
+(1573, '2026-12-28', 'Target_Income_Total_1D', 368.2762, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-25 01:59:31', '2026-12-25', 3),
+(1574, '2026-12-29', 'Target_Income_Total_1D', 367.7765, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-25 01:59:31', '2026-12-25', 4),
+(1575, '2026-12-30', 'Target_Income_Total_1D', 202.6156, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-25 01:59:31', '2026-12-25', 5),
+(1576, '2026-12-31', 'Target_Income_Total_1D', 400.8749, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-25 01:59:31', '2026-12-25', 6),
+(1577, '2027-01-01', 'Target_Income_Total_1D', 267.8658, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-25 01:59:31', '2026-12-25', 7),
+(1578, '2027-01-02', 'Target_Income_Total_1D', 289.0280, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-25 01:59:31', '2026-12-25', 8),
+(1579, '2027-01-03', 'Target_Income_Total_1D', 357.6720, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-25 01:59:31', '2026-12-25', 9),
+(1580, '2027-01-04', 'Target_Income_Total_1D', 440.7444, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-25 01:59:31', '2026-12-25', 10),
+(1581, '2027-01-05', 'Target_Income_Total_1D', 377.6710, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-25 01:59:31', '2026-12-25', 11),
+(1582, '2027-01-06', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-25 01:59:31', '2026-12-25', 12),
+(1583, '2027-01-07', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-25 01:59:31', '2026-12-25', 13),
+(1584, '2027-01-08', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-25 01:59:31', '2026-12-25', 14),
+(1585, '2027-01-09', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-25 01:59:31', '2026-12-25', 15),
+(1586, '2027-01-10', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-25 01:59:31', '2026-12-25', 16),
+(1587, '2027-01-11', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-25 01:59:31', '2026-12-25', 17),
+(1588, '2027-01-12', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-25 01:59:32', '2026-12-25', 18),
+(1589, '2027-01-13', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-25 01:59:32', '2026-12-25', 19),
+(1590, '2027-01-14', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-25 01:59:32', '2026-12-25', 20),
+(1591, '2027-01-15', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-25 01:59:32', '2026-12-25', 21),
+(1592, '2027-01-16', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-25 01:59:32', '2026-12-25', 22),
+(1593, '2027-01-17', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-25 01:59:32', '2026-12-25', 23),
+(1594, '2027-01-18', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-25 01:59:32', '2026-12-25', 24),
+(1595, '2027-01-19', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-25 01:59:32', '2026-12-25', 25),
+(1596, '2027-01-20', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-25 01:59:32', '2026-12-25', 26),
+(1597, '2027-01-21', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-25 01:59:32', '2026-12-25', 27),
+(1598, '2027-01-22', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-25 01:59:32', '2026-12-25', 28),
+(1599, '2027-01-23', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-25 01:59:32', '2026-12-25', 29),
+(1600, '2027-01-24', 'Target_Income_Total_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.5', '2026-12-25 01:59:32', '2026-12-25', 30),
+(1601, '2026-12-26', 'Target_Balance_1D', 419.8459, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:32', '2026-12-25', 1),
+(1602, '2026-12-27', 'Target_Balance_1D', 604.9803, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:32', '2026-12-25', 2),
+(1603, '2026-12-28', 'Target_Balance_1D', 470.2141, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:32', '2026-12-25', 3),
+(1604, '2026-12-29', 'Target_Balance_1D', 486.2646, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:32', '2026-12-25', 4),
+(1605, '2026-12-30', 'Target_Balance_1D', 253.1498, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:32', '2026-12-25', 5),
+(1606, '2026-12-31', 'Target_Balance_1D', 518.2134, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:32', '2026-12-25', 6),
+(1607, '2027-01-01', 'Target_Balance_1D', 333.7108, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:32', '2026-12-25', 7),
+(1608, '2027-01-02', 'Target_Balance_1D', 368.2419, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:32', '2026-12-25', 8),
+(1609, '2027-01-03', 'Target_Balance_1D', 482.2522, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:32', '2026-12-25', 9),
+(1610, '2027-01-04', 'Target_Balance_1D', 602.7429, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:32', '2026-12-25', 10),
+(1611, '2027-01-05', 'Target_Balance_1D', 538.7214, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:32', '2026-12-25', 11),
+(1612, '2027-01-06', 'Target_Balance_1D', -313.3985, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:32', '2026-12-25', 12),
+(1613, '2027-01-07', 'Target_Balance_1D', -133.0647, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:32', '2026-12-25', 13),
+(1614, '2027-01-08', 'Target_Balance_1D', -695.2143, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:32', '2026-12-25', 14),
+(1615, '2027-01-09', 'Target_Balance_1D', -683.3199, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:32', '2026-12-25', 15),
+(1616, '2027-01-10', 'Target_Balance_1D', -590.4695, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:32', '2026-12-25', 16),
+(1617, '2027-01-11', 'Target_Balance_1D', -455.1418, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:32', '2026-12-25', 17),
+(1618, '2027-01-12', 'Target_Balance_1D', -377.5241, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:32', '2026-12-25', 18),
+(1619, '2027-01-13', 'Target_Balance_1D', -703.0255, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:32', '2026-12-25', 19),
+(1620, '2027-01-14', 'Target_Balance_1D', -687.0171, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:32', '2026-12-25', 20),
+(1621, '2027-01-15', 'Target_Balance_1D', -848.1738, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:32', '2026-12-25', 21),
+(1622, '2027-01-16', 'Target_Balance_1D', -819.7445, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:32', '2026-12-25', 22),
+(1623, '2027-01-17', 'Target_Balance_1D', -736.7770, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:32', '2026-12-25', 23),
+(1624, '2027-01-18', 'Target_Balance_1D', -623.7970, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:32', '2026-12-25', 24),
+(1625, '2027-01-19', 'Target_Balance_1D', -588.9932, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:32', '2026-12-25', 25),
+(1626, '2027-01-20', 'Target_Balance_1D', -936.8345, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:32', '2026-12-25', 26),
+(1627, '2027-01-21', 'Target_Balance_1D', -1045.0419, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:32', '2026-12-25', 27),
+(1628, '2027-01-22', 'Target_Balance_1D', -1430.3269, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:32', '2026-12-25', 28),
+(1629, '2027-01-23', 'Target_Balance_1D', -1277.2622, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:32', '2026-12-25', 29),
+(1630, '2027-01-24', 'Target_Balance_1D', -1343.4497, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:32', '2026-12-25', 30),
+(1631, '2026-12-26', 'Target_Expense_Days_1D', 0.2020, NULL, NULL, NULL, 'regression', 'v1.0.2', '2026-12-25 01:59:32', '2026-12-25', 1),
+(1632, '2026-12-27', 'Target_Expense_Days_1D', 0.4029, NULL, NULL, NULL, 'regression', 'v1.0.2', '2026-12-25 01:59:32', '2026-12-25', 2),
+(1633, '2026-12-28', 'Target_Expense_Days_1D', 1.0075, NULL, NULL, NULL, 'regression', 'v1.0.2', '2026-12-25 01:59:32', '2026-12-25', 3),
+(1634, '2026-12-29', 'Target_Expense_Days_1D', 1.1533, NULL, NULL, NULL, 'regression', 'v1.0.2', '2026-12-25 01:59:32', '2026-12-25', 4),
+(1635, '2026-12-30', 'Target_Expense_Days_1D', 1.1347, NULL, NULL, NULL, 'regression', 'v1.0.2', '2026-12-25 01:59:32', '2026-12-25', 5),
+(1636, '2026-12-31', 'Target_Expense_Days_1D', 0.9894, NULL, NULL, NULL, 'regression', 'v1.0.2', '2026-12-25 01:59:32', '2026-12-25', 6),
+(1637, '2027-01-01', 'Target_Expense_Days_1D', 1.4988, NULL, NULL, NULL, 'regression', 'v1.0.2', '2026-12-25 01:59:32', '2026-12-25', 7),
+(1638, '2027-01-02', 'Target_Expense_Days_1D', 1.4141, NULL, NULL, NULL, 'regression', 'v1.0.2', '2026-12-25 01:59:32', '2026-12-25', 8),
+(1639, '2027-01-03', 'Target_Expense_Days_1D', 1.3770, NULL, NULL, NULL, 'regression', 'v1.0.2', '2026-12-25 01:59:32', '2026-12-25', 9),
+(1640, '2027-01-04', 'Target_Expense_Days_1D', 1.4728, NULL, NULL, NULL, 'regression', 'v1.0.2', '2026-12-25 01:59:32', '2026-12-25', 10),
+(1641, '2027-01-05', 'Target_Expense_Days_1D', 1.6191, NULL, NULL, NULL, 'regression', 'v1.0.2', '2026-12-25 01:59:32', '2026-12-25', 11),
+(1642, '2027-01-06', 'Target_Expense_Days_1D', 1.6733, NULL, NULL, NULL, 'regression', 'v1.0.2', '2026-12-25 01:59:32', '2026-12-25', 12),
+(1643, '2027-01-07', 'Target_Expense_Days_1D', 1.5041, NULL, NULL, NULL, 'regression', 'v1.0.2', '2026-12-25 01:59:32', '2026-12-25', 13),
+(1644, '2027-01-08', 'Target_Expense_Days_1D', 2.1092, NULL, NULL, NULL, 'regression', 'v1.0.2', '2026-12-25 01:59:32', '2026-12-25', 14),
+(1645, '2027-01-09', 'Target_Expense_Days_1D', 2.0692, NULL, NULL, NULL, 'regression', 'v1.0.2', '2026-12-25 01:59:32', '2026-12-25', 15),
+(1646, '2027-01-10', 'Target_Expense_Days_1D', 2.0289, NULL, NULL, NULL, 'regression', 'v1.0.2', '2026-12-25 01:59:33', '2026-12-25', 16),
+(1647, '2027-01-11', 'Target_Expense_Days_1D', 2.0436, NULL, NULL, NULL, 'regression', 'v1.0.2', '2026-12-25 01:59:33', '2026-12-25', 17),
+(1648, '2027-01-12', 'Target_Expense_Days_1D', 2.1469, NULL, NULL, NULL, 'regression', 'v1.0.2', '2026-12-25 01:59:33', '2026-12-25', 18),
+(1649, '2027-01-13', 'Target_Expense_Days_1D', 2.0972, NULL, NULL, NULL, 'regression', 'v1.0.2', '2026-12-25 01:59:33', '2026-12-25', 19),
+(1650, '2027-01-14', 'Target_Expense_Days_1D', 2.0564, NULL, NULL, NULL, 'regression', 'v1.0.2', '2026-12-25 01:59:33', '2026-12-25', 20),
+(1651, '2027-01-15', 'Target_Expense_Days_1D', 2.1752, NULL, NULL, NULL, 'regression', 'v1.0.2', '2026-12-25 01:59:33', '2026-12-25', 21),
+(1652, '2027-01-16', 'Target_Expense_Days_1D', 2.1032, NULL, NULL, NULL, 'regression', 'v1.0.2', '2026-12-25 01:59:33', '2026-12-25', 22),
+(1653, '2027-01-17', 'Target_Expense_Days_1D', 2.0688, NULL, NULL, NULL, 'regression', 'v1.0.2', '2026-12-25 01:59:33', '2026-12-25', 23),
+(1654, '2027-01-18', 'Target_Expense_Days_1D', 2.0666, NULL, NULL, NULL, 'regression', 'v1.0.2', '2026-12-25 01:59:33', '2026-12-25', 24),
+(1655, '2027-01-19', 'Target_Expense_Days_1D', 2.1744, NULL, NULL, NULL, 'regression', 'v1.0.2', '2026-12-25 01:59:33', '2026-12-25', 25),
+(1656, '2027-01-20', 'Target_Expense_Days_1D', 2.2156, NULL, NULL, NULL, 'regression', 'v1.0.2', '2026-12-25 01:59:33', '2026-12-25', 26),
+(1657, '2027-01-21', 'Target_Expense_Days_1D', 2.2375, NULL, NULL, NULL, 'regression', 'v1.0.2', '2026-12-25 01:59:33', '2026-12-25', 27),
+(1658, '2027-01-22', 'Target_Expense_Days_1D', 2.4838, NULL, NULL, NULL, 'regression', 'v1.0.2', '2026-12-25 01:59:33', '2026-12-25', 28),
+(1659, '2027-01-23', 'Target_Expense_Days_1D', 2.3054, NULL, NULL, NULL, 'regression', 'v1.0.2', '2026-12-25 01:59:33', '2026-12-25', 29),
+(1660, '2027-01-24', 'Target_Expense_Days_1D', 2.6740, NULL, NULL, NULL, 'regression', 'v1.0.2', '2026-12-25 01:59:33', '2026-12-25', 30),
+(1661, '2026-12-26', 'Target_Income_Days_1D', 0.7789, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:33', '2026-12-25', 1),
+(1662, '2026-12-27', 'Target_Income_Days_1D', 2.1121, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:33', '2026-12-25', 2),
+(1663, '2026-12-28', 'Target_Income_Days_1D', 1.7948, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:33', '2026-12-25', 3),
+(1664, '2026-12-29', 'Target_Income_Days_1D', 1.9684, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:33', '2026-12-25', 4),
+(1665, '2026-12-30', 'Target_Income_Days_1D', 1.3681, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:33', '2026-12-25', 5),
+(1666, '2026-12-31', 'Target_Income_Days_1D', 1.9419, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:33', '2026-12-25', 6),
+(1667, '2027-01-01', 'Target_Income_Days_1D', 1.2116, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:33', '2026-12-25', 7),
+(1668, '2027-01-02', 'Target_Income_Days_1D', 1.3958, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:33', '2026-12-25', 8),
+(1669, '2027-01-03', 'Target_Income_Days_1D', 2.0960, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:33', '2026-12-25', 9),
+(1670, '2027-01-04', 'Target_Income_Days_1D', 2.1984, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:33', '2026-12-25', 10),
+(1671, '2027-01-05', 'Target_Income_Days_1D', 2.2894, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:33', '2026-12-25', 11),
+(1672, '2027-01-06', 'Target_Income_Days_1D', 0.6943, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:33', '2026-12-25', 12),
+(1673, '2027-01-07', 'Target_Income_Days_1D', 0.9785, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:33', '2026-12-25', 13),
+(1674, '2027-01-08', 'Target_Income_Days_1D', 0.0837, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:33', '2026-12-25', 14),
+(1675, '2027-01-09', 'Target_Income_Days_1D', 0.2495, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:33', '2026-12-25', 15),
+(1676, '2027-01-10', 'Target_Income_Days_1D', 0.9079, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:33', '2026-12-25', 16),
+(1677, '2027-01-11', 'Target_Income_Days_1D', 1.0202, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:33', '2026-12-25', 17),
+(1678, '2027-01-12', 'Target_Income_Days_1D', 1.2702, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:33', '2026-12-25', 18),
+(1679, '2027-01-13', 'Target_Income_Days_1D', 0.3354, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:33', '2026-12-25', 19),
+(1680, '2027-01-14', 'Target_Income_Days_1D', 0.4614, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:33', '2026-12-25', 20),
+(1681, '2027-01-15', 'Target_Income_Days_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:33', '2026-12-25', 21),
+(1682, '2027-01-16', 'Target_Income_Days_1D', 0.1033, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:33', '2026-12-25', 22),
+(1683, '2027-01-17', 'Target_Income_Days_1D', 0.7528, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:33', '2026-12-25', 23),
+(1684, '2027-01-18', 'Target_Income_Days_1D', 0.8347, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:33', '2026-12-25', 24),
+(1685, '2027-01-19', 'Target_Income_Days_1D', 1.0374, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:33', '2026-12-25', 25),
+(1686, '2027-01-20', 'Target_Income_Days_1D', 0.1000, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:33', '2026-12-25', 26),
+(1687, '2027-01-21', 'Target_Income_Days_1D', 0.1024, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:33', '2026-12-25', 27),
+(1688, '2027-01-22', 'Target_Income_Days_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:33', '2026-12-25', 28),
+(1689, '2027-01-23', 'Target_Income_Days_1D', 0.0000, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:33', '2026-12-25', 29),
+(1690, '2027-01-24', 'Target_Income_Days_1D', 0.2265, NULL, NULL, NULL, 'regression', 'v1.0.4', '2026-12-25 01:59:33', '2026-12-25', 30);
 
 -- --------------------------------------------------------
 
@@ -2179,7 +2358,9 @@ INSERT INTO `sleep` (`Sleep_ID`, `Date`, `Start_Time`, `End_Time`, `Duration_Min
 (63, '2026-12-20', '02:00:00', '11:00:00', 540, 'Night', 'Continuous', 'Home', 'Side', 0, 0, 'None', 'Dark', 'Comfortable', 7, 0, 'None', 'No', 'Working', '', '', '2026-12-23 21:03:56', '2026-12-23 21:03:56'),
 (64, '2026-12-21', '09:00:00', '17:07:00', 487, 'Night', 'Continuous', 'Home', 'Side', 0, 0, 'Meduim', 'Dark', 'Comfortable', 7, 0, 'None', 'No', 'Working', '', '', '2026-12-23 21:04:54', '2026-12-23 21:04:54'),
 (65, '2026-12-23', '09:00:00', '10:50:00', 110, 'Day', 'Continuous', 'Home', 'Side', 0, 0, 'Meduim', 'Dark', 'Comfortable', 7, 0, 'Low', 'Yes', 'Working', '', '', '2026-12-23 21:06:25', '2026-12-23 21:06:25'),
-(66, '2026-12-24', '03:00:00', '06:00:00', 180, 'Night', 'Continuous', 'Home', 'Side', 0, 0, 'Low', 'Dark', 'Comfortable', 7, 0, '', '', '', '', '', '2026-12-24 11:28:00', '2026-12-24 11:28:00');
+(66, '2026-12-24', '03:00:00', '06:00:00', 180, 'Night', 'Continuous', 'Home', 'Side', 0, 0, 'Low', 'Dark', 'Comfortable', 7, 0, '', '', '', '', '', '2026-12-24 11:28:00', '2026-12-24 11:28:00'),
+(67, '2026-12-24', '15:30:00', '23:00:00', 450, 'Nap', 'Continuous', 'Home', 'Mixed', 0, 5, '1', '1', '2', 5, 2, '', '', 'Walking', '', '', '2026-12-25 02:03:00', '2026-12-25 02:03:00'),
+(68, '2026-12-25', '03:00:00', '09:30:00', 390, 'Night Sleep', 'Continuous', 'Home', 'Mixed', 0, 4, '1', '0', '2', 5, 1, '1', '3', 'Programing', '', '', '2026-12-25 11:43:32', '2026-12-25 11:43:32');
 
 -- --------------------------------------------------------
 
@@ -2222,6 +2403,13 @@ ALTER TABLE `activities`
 --
 ALTER TABLE `budgets`
   ADD PRIMARY KEY (`Month`,`Category`);
+
+--
+-- Indexes for table `daily_tracking_status`
+--
+ALTER TABLE `daily_tracking_status`
+  ADD PRIMARY KEY (`Date`,`Section_Key`),
+  ADD KEY `idx_tracking_section_date` (`Section_Key`,`Date`);
 
 --
 -- Indexes for table `days`
@@ -2379,7 +2567,7 @@ ALTER TABLE `plans`
 -- AUTO_INCREMENT for table `prediction_feedback`
 --
 ALTER TABLE `prediction_feedback`
-  MODIFY `Feedback_ID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=1541;
+  MODIFY `Feedback_ID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=1691;
 
 --
 -- AUTO_INCREMENT for table `recurring`
@@ -2391,7 +2579,7 @@ ALTER TABLE `recurring`
 -- AUTO_INCREMENT for table `sleep`
 --
 ALTER TABLE `sleep`
-  MODIFY `Sleep_ID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=67;
+  MODIFY `Sleep_ID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=69;
 
 --
 -- AUTO_INCREMENT for table `travel`

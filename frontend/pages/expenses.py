@@ -1,5 +1,6 @@
 from nicegui import ui
 from services.data.budgets import get_budgets
+from services.data.daily_tracking import start_review
 from services.data.expenses import (
     get_expenses,
     add_expense,
@@ -348,6 +349,12 @@ def expenses_page():
 
             expense = state['editing_expense']
 
+            old_date = (
+                str(expense.get('Date') or '').strip()
+                if expense is not None
+                else None
+            )
+
             if expense is None:
                 add_expense(
                     date,
@@ -356,6 +363,8 @@ def expenses_page():
                     description,
                     amount,
                 )
+
+                start_review(date, 'expenses')
 
                 message = 'Expense added successfully.'
 
@@ -368,6 +377,11 @@ def expenses_page():
                     description,
                     amount,
                 )
+
+                start_review(old_date, 'expenses')
+
+                if old_date != date:
+                    start_review(date, 'expenses')
 
                 message = 'Expense updated successfully.'
 
@@ -456,7 +470,13 @@ def expenses_page():
 
     def execute_delete(dialog, expense):
         try:
+            expense_date = str(
+                expense.get('Date') or ''
+            ).strip()
+
             delete_expense(expense.get('ID'))
+
+            start_review(expense_date, 'expenses')
 
             dialog.close()
             load_expenses()

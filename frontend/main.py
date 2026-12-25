@@ -34,7 +34,7 @@ from frontend.pages.health import health_page
 from frontend.pages.sleep import sleep_page
 
 from frontend.pages.settings import settings_page
-
+from frontend.pages.daily_tracker import daily_tracker_page
 
 # ==========================================================
 # PATHS
@@ -60,11 +60,10 @@ APP_TITLE = 'Personal Behavior and Life Intelligence System'
 # ==========================================================
 # PAGE REGISTRY
 # ==========================================================
-
 def register_page(
-    route: str,
-    active_page: str,
-    renderer,
+    route='/daily-tracker',
+    active_page='daily_tracker',
+    renderer=daily_tracker_page,
 ):
     @ui.page(route)
     def page():
@@ -234,6 +233,11 @@ register_page(
     renderer=sleep_page,
 )
 
+register_page(
+    route='/daily-tracker',
+    active_page='daily_tracker',
+    renderer=daily_tracker_page,
+)
 
 # ==========================================================
 # SETTINGS

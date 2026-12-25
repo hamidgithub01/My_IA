@@ -1,5 +1,6 @@
 
 from nicegui import ui
+from services.data.daily_tracking import start_review
 
 from services.data.income import (
     get_income,
@@ -480,6 +481,8 @@ def income_page():
                     income_type,
                 )
 
+                start_review(date, 'income')
+
                 message = (
                     'Income added successfully.'
                 )
@@ -494,6 +497,15 @@ def income_page():
                     amount,
                     income_type,
                 )
+
+                old_date = str(
+                    record.get('Date') or ''
+                ).strip()
+
+                start_review(old_date, 'income')
+
+                if old_date != date:
+                    start_review(date, 'income')                
 
                 message = (
                     'Income updated successfully.'
@@ -582,9 +594,15 @@ def income_page():
 
     def execute_delete(dialog, record):
         try:
+            record_date = str(
+                record.get('Date') or ''
+            ).strip()
+
             delete_income(
                 record.get('ID')
             )
+
+            start_review(record_date, 'income')
 
             dialog.close()
             load_income()

@@ -8,6 +8,7 @@ from services.data.days import (
     delete_day,
 )
 
+from services.data.daily_tracking import start_review
 
 def days_page():
     state = {
@@ -468,6 +469,12 @@ def days_page():
 
             day = state['editing_day']
 
+            old_date = (
+                normalize(day.get('Date'))
+                if day is not None
+                else None
+            )
+
             if day is None:
                 add_day(
                     date,
@@ -482,11 +489,14 @@ def days_page():
                     social_activity,
                     location,
                 )
+                
+                start_review(date, 'days')
 
                 message = 'Day added successfully.'
 
             else:
                 update_day(
+                    old_date,
                     date,
                     day_type,
                     work_status,
@@ -499,6 +509,11 @@ def days_page():
                     social_activity,
                     location,
                 )
+
+                start_review(old_date, 'days')
+
+                if old_date != date:
+                    start_review(date, 'days')
 
                 message = 'Day updated successfully.'
 
@@ -589,9 +604,13 @@ def days_page():
 
     def execute_delete(dialog, day):
         try:
-            delete_day(
-                normalize(day.get('Date'))
+            day_date = normalize(
+                day.get('Date')
             )
+
+            delete_day(day_date)
+
+            start_review(day_date, 'days')
 
             dialog.close()
             load_days()
@@ -606,6 +625,7 @@ def days_page():
                 f'Unable to delete day: {exc}',
                 type='negative',
             )
+     
 
     # ======================================================
     # DAY DIALOG

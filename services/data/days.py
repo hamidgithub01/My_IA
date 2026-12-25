@@ -44,7 +44,8 @@ def add_day(
 
 
 def update_day(
-    date,
+    old_date,
+    new_date,
     day_type,
     work_status,
     health_impact,
@@ -57,7 +58,8 @@ def update_day(
     location,
 ):
     query_update_day(
-        date,
+        old_date,
+        new_date,
         day_type,
         work_status,
         health_impact,
