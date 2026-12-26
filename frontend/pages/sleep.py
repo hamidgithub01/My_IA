@@ -1,9 +1,10 @@
 
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from nicegui import ui
 
 from services.data.sleep import (
     get_sleep_records,
+    get_sleep_records_date,
     add_sleep_record,
     update_sleep_record,
     delete_sleep_record,
@@ -96,8 +97,26 @@ STRESS_BEFORE_SLEEP_OPTIONS = {
 }
 
 def sleep_page():
+    requested_date = (
+        ui.context.client.request.query_params.get('date')
+    )
+
+    return_to_tracker = (
+        ui.context.client.request.query_params.get('return_to')
+        == 'daily-tracker'
+    )
+
+    try:
+        if requested_date:
+            date.fromisoformat(requested_date)
+    except ValueError:
+        requested_date = None
+        return_to_tracker = False
+
     state = {
         'records': [],
+        'return_to_tracker': return_to_tracker,
+        'return_date': requested_date,
         'search': '',
         'sleep_type': 'All',
         'quality': 'All',
@@ -437,7 +456,17 @@ def sleep_page():
 
     def load_records():
         try:
-            state['records'] = get_sleep_records() or []
+            if (
+                state['return_to_tracker']
+                and state['return_date']
+            ):
+                state['records'] = (
+                    get_sleep_records_date(
+                        state['return_date']
+                    ) or []
+                )
+            else:
+                state['records'] = get_sleep_records() or []
 
         except Exception as exc:
             state['records'] = []
@@ -618,7 +647,10 @@ def sleep_page():
             )
 
         else:
-            set_input(state['date_input'], '')
+            set_input(
+                state['date_input'],
+                state['return_date'] or '',
+            )
             set_input(state['start_time_input'], '')
             set_input(state['end_time_input'], '')
             set_input(state['duration_input'], None)
@@ -915,6 +947,11 @@ def sleep_page():
                 message,
                 type='positive',
             )
+
+            if state['return_to_tracker']:
+                ui.navigate.to(
+                    f"/daily-tracker?date={state['return_date']}"
+                )
 
         except ValueError:
             ui.notify(
@@ -1696,3 +1733,12 @@ def sleep_page():
             )
 
     load_records()
+
+    if state['return_to_tracker'] and state['return_date']:
+        record_count = len(state['records'])
+
+        if record_count == 0:
+            open_sleep_dialog()
+
+        elif record_count == 1:
+            open_sleep_dialog(state['records'][0])

@@ -1,8 +1,10 @@
 
+from datetime import date
 from nicegui import ui
 
 from services.data.events import (
     get_events,
+    get_events_date,
     add_event,
     update_event,
     delete_event,
@@ -11,7 +13,26 @@ from services.data.events import (
 from services.data.daily_tracking import start_review
 
 def events_page():
+    query_params = ui.context.client.request.query_params
+
+    return_date = query_params.get('date')
+    return_to_tracker = (
+        query_params.get('return_to') == 'daily-tracker'
+    )
+
+    if return_to_tracker and return_date:
+        try:
+            date.fromisoformat(return_date)
+        except ValueError:
+            return_to_tracker = False
+            return_date = None
+    else:
+        return_to_tracker = False
+        return_date = None
+
     state = {
+        'return_to_tracker': return_to_tracker,
+        'return_date': return_date,
         'events': [],
         'search': '',
         'event_type': 'All',
@@ -135,7 +156,15 @@ def events_page():
 
     def load_events():
         try:
-            state['events'] = get_events() or []
+            if (
+                state['return_to_tracker']
+                and state['return_date']
+            ):
+                state['events'] = (
+                    get_events_date(state['return_date']) or []
+                )
+            else:
+                state['events'] = get_events() or []
 
         except Exception as exc:
             state['events'] = []
@@ -201,7 +230,9 @@ def events_page():
             )
 
         else:
-            state['date_input'].value = ''
+            state['date_input'].value = (
+                state['return_date'] or ''
+            )
             state['time_input'].value = ''
             state['event_type_input'].value = ''
             state['description_input'].value = ''
@@ -282,12 +313,20 @@ def events_page():
             state['dialog'].close()
             state['editing_event'] = None
 
-            load_events()
-
             ui.notify(
                 message,
                 type='positive',
             )
+
+            if (
+                state['return_to_tracker']
+                and state['return_date']
+            ):
+                ui.navigate.to(
+                    f"/daily-tracker?date={state['return_date']}"
+                )
+            else:
+                load_events()
 
         except Exception as exc:
             ui.notify(
@@ -729,4 +768,14 @@ def events_page():
                 ),
             )
 
-    load_events()
+        load_events()
+
+    if (
+        state['return_to_tracker']
+        and state['return_date']
+    ):
+        if len(state['events']) == 0:
+            open_event_dialog()
+
+        elif len(state['events']) == 1:
+            open_event_dialog(state['events'][0])

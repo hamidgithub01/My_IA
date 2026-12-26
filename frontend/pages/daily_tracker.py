@@ -137,8 +137,21 @@ def load_section_data(selected_date):
 
 def daily_tracker_page():
 
+    requested_date = (
+        ui.context.client.request.query_params.get('date')
+    )
+
+    try:
+        selected_date = (
+            date.fromisoformat(requested_date)
+            if requested_date
+            else date.today()
+        )
+    except ValueError:
+        selected_date = date.today()
+
     state = {
-        'selected_date': date.today(),
+        'selected_date': selected_date,
         'records': {},
         'errors': {},
         'review_statuses': {},
@@ -262,6 +275,50 @@ def daily_tracker_page():
         except Exception as error:
             ui.notify(
                 f'Unable to update review status: {error}',
+                type='negative',
+            )
+
+    def start_section_review(section_key):
+
+        try:
+            selected_date = state['selected_date']
+
+            start_review(
+                selected_date,
+                section_key,
+            )
+
+            routes = {
+                'days': '/days',
+                'expenses': '/expenses',
+                'income': '/income',
+                'health': '/health',
+                'sleep': '/sleep',
+                'events': '/events',
+            }
+
+            route = routes.get(section_key)
+
+            print(
+                f"DEBUG section_key={section_key!r}, "
+                f"routes={list(routes.keys())!r}"
+            )
+
+            if not route:
+                ui.notify(
+                    'This section does not have an entry page configured yet.',
+                    type='warning',
+                )
+                return
+
+            ui.navigate.to(
+                f'{route}?date={selected_date.isoformat()}'
+                '&return_to=daily-tracker'
+            )
+
+        except Exception as error:
+            ui.notify(
+                f'Unable to start review: {error}',
                 type='negative',
             )
 
@@ -483,14 +540,19 @@ def daily_tracker_page():
                                     'Start Review',
                                     icon='play_arrow',
                                     on_click=lambda k=key: (
-                                        save_review_status(
-                                            k,
-                                            start_review,
-                                        )
+                                        start_section_review(k)
                                     ),
                                 ).props('color=primary')
 
                             elif review_status == 'IN_PROGRESS':
+
+                                ui.button(
+                                    'Resume Review',
+                                    icon='play_arrow',
+                                    on_click=lambda k=key: (
+                                        start_section_review(k)
+                                    ),
+                                ).props('color=primary')
 
                                 ui.button(
                                     'Complete Review',
@@ -509,12 +571,13 @@ def daily_tracker_page():
                                     'Reopen Review',
                                     icon='replay',
                                     on_click=lambda k=key: (
-                                        save_review_status(
-                                            k,
-                                            start_review,
-                                        )
+                                        start_section_review(k)
                                     ),
                                 ).props('outline')
+
+                            
+
+                            
 
                             if key in ('expenses', 'income') and not records and not error:
 

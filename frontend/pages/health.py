@@ -4,6 +4,7 @@ from services.data.daily_tracking import start_review
 
 from services.data.health import (
     get_health_records,
+    get_health_record_date,
     add_health_record,
     update_health_record,
     delete_health_record,
@@ -165,6 +166,21 @@ def _category_label(options, aliases, value):
     return _option_label(options, normalized)
 
 def health_page():
+    query = ui.context.client.request.query_params
+
+    return_date = query.get('date')
+    return_to_tracker = (
+        query.get('return_to') == 'daily-tracker'
+    )
+
+    if return_to_tracker:
+        try:
+            from datetime import date
+            return_date = date.fromisoformat(return_date)
+        except (TypeError, ValueError):
+            return_to_tracker = False
+            return_date = None
+
     ui.add_head_html('''
     <style>
         .health-choice-popup .q-item {
@@ -192,6 +208,8 @@ def health_page():
     ''')
     state = {
         'records': [],
+        'return_to_tracker': return_to_tracker,
+        'return_date': return_date,
         'search': '',
         'status': 'All',
         'table': None,
@@ -389,7 +407,21 @@ def health_page():
 
     def load_records():
         try:
-            state['records'] = get_health_records() or []
+            if (
+                state['return_to_tracker']
+                and state['return_date']
+            ):
+                record = get_health_record_date(
+                    state['return_date']
+                )
+
+                state['records'] = (
+                    [record] if record else []
+                )
+            else:
+                state['records'] = (
+                    get_health_records() or []
+                )
 
         except Exception as exc:
             state['records'] = []
@@ -540,7 +572,12 @@ def health_page():
             )
 
         else:
-            state['date_input'].value = ''
+            state['date_input'].value = (
+                state['return_date'].isoformat()
+                if state['return_to_tracker']
+                and state['return_date']
+                else ''
+            )
             state['status_input'].options = _select_options(HEALTH_STATUS_OPTIONS)
             state['status_input'].value = None
             state['energy_input'].options = _select_options(ENERGY_OPTIONS)
@@ -722,12 +759,18 @@ def health_page():
             state['dialog'].close()
             state['editing_record'] = None
 
-            load_records()
-
             ui.notify(
                 message,
                 type='positive',
             )
+
+            if state['return_to_tracker']:
+                ui.navigate.to(
+                    '/daily-tracker?date='
+                    f'{state["return_date"].isoformat()}'
+                )
+            else:
+                load_records()
 
         except Exception as exc:
             ui.notify(
@@ -1342,3 +1385,17 @@ def health_page():
             )
 
     load_records()
+
+    if (
+        state['return_to_tracker']
+        and state['return_date']
+    ):
+        health_count = len(state['records'])
+
+        if health_count == 0:
+            open_health_dialog()
+
+        elif health_count == 1:
+            open_health_dialog(
+                state['records'][0]
+            )

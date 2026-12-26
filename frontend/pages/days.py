@@ -11,8 +11,33 @@ from services.data.days import (
 from services.data.daily_tracking import start_review
 
 def days_page():
+    requested_date = (
+        ui.context.client.request.query_params.get('date')
+    )
+
+    return_to_tracker = (
+        ui.context.client.request.query_params.get('return_to')
+        == 'daily-tracker'
+    )
+
+    try:
+        requested_date = (
+            requested_date
+            if requested_date
+            else None
+        )
+
+        if requested_date:
+            from datetime import date
+            date.fromisoformat(requested_date)
+
+    except ValueError:
+        requested_date = None
+        return_to_tracker = False
     state = {
         'days': [],
+        'return_to_tracker': return_to_tracker,
+        'return_date': requested_date,
         'search': '',
         'day_type': 'All',
         'work_status': 'All',
@@ -526,6 +551,11 @@ def days_page():
                 message,
                 type='positive',
             )
+
+            if state['return_to_tracker']:
+                ui.navigate.to(
+                    f"/daily-tracker?date={state['return_date']}"
+                )
 
         except Exception as exc:
             ui.notify(
@@ -1281,3 +1311,19 @@ def days_page():
             )
 
     load_days()
+
+    if state['return_to_tracker'] and state['return_date']:
+        selected_day = next(
+            (
+                day
+                for day in state['days']
+                if normalize(day.get('Date')) == state['return_date']
+            ),
+            None,
+        )
+
+        if selected_day is not None:
+            open_day_dialog(selected_day)
+        else:
+            open_day_dialog()
+            state['date_input'].value = state['return_date']

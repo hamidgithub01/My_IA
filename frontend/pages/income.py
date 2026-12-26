@@ -1,9 +1,11 @@
-
 from nicegui import ui
+from datetime import date
+
 from services.data.daily_tracking import start_review
 
 from services.data.income import (
     get_income,
+    get_income_date,
     add_income,
     update_income,
     delete_income,
@@ -15,6 +17,21 @@ from services.data.income import (
 # ==========================================================
 
 def income_page():
+
+    query = ui.context.client.request.query_params
+
+    return_date = query.get('date')
+    return_to_tracker = (
+        query.get('return_to') == 'daily-tracker'
+    )
+
+    if return_to_tracker:
+        try:
+            return_date = date.fromisoformat(return_date)
+        except (TypeError, ValueError):
+            return_to_tracker = False
+            return_date = None
+
     state = {
         'income': [],
         'search': '',
@@ -24,6 +41,8 @@ def income_page():
         'count_label': None,
         'types_label': None,
         'type_select': None,
+        'return_to_tracker': return_to_tracker,
+        'return_date': return_date,
     }
 
     # ======================================================
@@ -32,7 +51,18 @@ def income_page():
 
     def load_income():
         try:
-            state['income'] = get_income() or []
+            if (
+                state['return_to_tracker']
+                and state['return_date']
+            ):
+                state['income'] = (
+                    get_income_date(
+                        state['return_date']
+                    ) or []
+                )
+            else:
+                state['income'] = get_income() or []
+
         except Exception as exc:
             state['income'] = []
             ui.notify(
@@ -207,7 +237,13 @@ def income_page():
     def open_income_dialog(record=None):
         editing = record is not None
 
-        date_value = ''
+        date_value = (
+            state['return_date'].isoformat()
+            if state['return_to_tracker']
+            and state['return_date']
+            else ''
+        )
+
         time_value = ''
         source_value = ''
         description_value = ''
@@ -512,12 +548,19 @@ def income_page():
                 )
 
             dialog.close()
-            load_income()
 
             ui.notify(
                 message,
                 type='positive',
             )
+
+            if state['return_to_tracker']:
+                ui.navigate.to(
+                    '/daily-tracker?date='
+                    f'{state["return_date"].isoformat()}'
+                )
+            else:
+                load_income()
 
         except Exception as exc:
             ui.notify(
@@ -1018,8 +1061,18 @@ def income_page():
 
         return None
 
-    # ======================================================
-    # INITIAL LOAD
-    # ======================================================
-
     load_income()
+
+    if (
+        state['return_to_tracker']
+        and state['return_date']
+    ):
+        income_count = len(state['income'])
+
+        if income_count == 0:
+            open_income_dialog()
+
+        elif income_count == 1:
+            open_income_dialog(
+                state['income'][0]
+            )

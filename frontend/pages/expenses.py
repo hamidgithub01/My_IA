@@ -3,15 +3,38 @@ from services.data.budgets import get_budgets
 from services.data.daily_tracking import start_review
 from services.data.expenses import (
     get_expenses,
+    get_expenses_date,
     add_expense,
     update_expense,
     delete_expense,
 )
 
+from datetime import date
 
 def expenses_page():
+
+    requested_date = (
+        ui.context.client.request.query_params.get('date')
+    )
+
+    return_to_tracker = (
+        ui.context.client.request.query_params.get('return_to')
+        == 'daily-tracker'
+    )
+
+    try:
+        if requested_date:
+            date.fromisoformat(requested_date)
+        else:
+            requested_date = None
+    except ValueError:
+        requested_date = None
+        return_to_tracker = False
+
     state = {
         'expenses': [],
+        'return_to_tracker': return_to_tracker,
+        'return_date': requested_date,
         'budget_categories': [],
         'search': '',
         'category': 'All',
@@ -163,7 +186,15 @@ def expenses_page():
 
     def load_expenses():
         try:
-            state['expenses'] = get_expenses() or []
+            if state['return_to_tracker'] and state['return_date']:
+                state['expenses'] = (
+                    get_expenses_date(
+                        date.fromisoformat(state['return_date'])
+                    ) or []
+                )
+            else:
+                state['expenses'] = get_expenses() or []
+
         except Exception as exc:
             state['expenses'] = []
 
@@ -271,7 +302,11 @@ def expenses_page():
             )
 
         else:
-            state['date_input'].value = ''
+            state['date_input'].value = (
+                state['return_date']
+                if state['return_to_tracker']
+                else ''
+            )
             state['time_input'].value = ''
             state['category_input'].value = ''
             state['description_input'].value = ''
@@ -394,6 +429,11 @@ def expenses_page():
                 message,
                 type='positive',
             )
+
+            if state['return_to_tracker']:
+                ui.navigate.to(
+                    f"/daily-tracker?date={state['return_date']}"
+                )
 
         except Exception as exc:
             ui.notify(
@@ -884,3 +924,12 @@ def expenses_page():
             )
 
     load_expenses()
+
+    if state['return_to_tracker'] and state['return_date']:
+        expense_count = len(state['expenses'])
+
+        if expense_count == 0:
+            open_expense_dialog()
+
+        elif expense_count == 1:
+            open_expense_dialog(state['expenses'][0])
