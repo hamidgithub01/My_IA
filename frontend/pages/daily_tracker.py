@@ -294,6 +294,8 @@ def daily_tracker_page():
                 'income': '/income',
                 'health': '/health',
                 'sleep': '/sleep',
+                'activities': '/activities',
+                'travel': '/travel',
                 'events': '/events',
             }
 

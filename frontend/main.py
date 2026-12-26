@@ -30,6 +30,8 @@ from frontend.pages.budgets import budgets_page
 
 from frontend.pages.days import days_page
 from frontend.pages.events import events_page
+from frontend.pages.activities import activities_page
+from frontend.pages.travel import travel_page
 from frontend.pages.health import health_page
 from frontend.pages.sleep import sleep_page
 
@@ -225,6 +227,18 @@ register_page(
     route='/health',
     active_page='health',
     renderer=health_page,
+)
+
+register_page(
+    route='/activities',
+    active_page='activities',
+    renderer=activities_page,
+)
+
+register_page(
+    route='/travel',
+    active_page='travel',
+    renderer=travel_page,
 )
 
 register_page(

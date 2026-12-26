@@ -150,6 +150,18 @@ NAVIGATION_SECTIONS = [
                 'key': 'events',
             },
             {
+                'label': 'Activities',
+                'icon': 'directions_run',
+                'route': '/activities',
+                'key': 'activities',
+            },
+            {
+                'label': 'Travel',
+                'icon': 'flight',
+                'route': '/travel',
+                'key': 'travel',
+            },
+            {
                 'label': 'Health',
                 'icon': 'favorite',
                 'route': '/health',
